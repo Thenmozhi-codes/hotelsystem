@@ -11,10 +11,10 @@ import { useTableLock, useTables } from '../tables/hooks';
 import CartPanel from './components/CartPanel';
 import ConfirmDeleteModal from './components/ConfirmDeleteModal';
 import MenuPanel from './components/MenuPanel';
-import ModeToggle from './components/ModeToggle';
 import PriceEditModal from './components/PriceEditModal';
-import TableGrid from './components/TableGrid';
-import TakeawayList from './components/TakeawayList';
+import TableManagement from './components/TableManagement';
+import ActiveOrdersModal from './components/ActiveOrdersModal';
+import CommandPalette from '../pos/components/CommandPalette';
 import { useServerStore } from './store';
 
 const Spinner = () => (
@@ -31,6 +31,8 @@ export default function ServerPage() {
   const mode = useServerStore((s) => s.mode);
   const selectedTableId = useServerStore((s) => s.selectedTableId);
   const activeOrderId = useServerStore((s) => s.activeOrderId);
+  const paletteOpen = useServerStore((s) => s.paletteOpen);
+  const ordersOpen = useServerStore((s) => s.ordersOpen);
   const { openTable, openTakeaway, backToTables, reset } = useServerStore.getState();
 
   // ── Server data (cached, kept fresh by socket events via useRealtimeSync) ──
@@ -66,6 +68,22 @@ export default function ServerPage() {
     },
     [user?.id, lockTable, openTable]
   );
+
+  /** From the Open Orders panel: jump into a running order (table or takeaway). */
+  const handleOpenOrder = (order) => {
+    const st = useServerStore.getState();
+    if (st.view === 'order' && useCartStore.getState().items.length > 0 && !window.confirm('Discard the items in the cart?')) return;
+    st.setOrdersOpen(false);
+    if (order.order_type === 'takeaway') {
+      st.setMode('takeaway');
+      st.openTakeaway(order.id);
+      return;
+    }
+    const table = tables.find((t) => t.id === order.table_id);
+    if (!table) return;
+    st.setMode('dinein');
+    handleTableClick(table);
+  };
 
   const handleBack = useCallback(() => {
     backToTables();
@@ -109,14 +127,14 @@ export default function ServerPage() {
   return (
     <div className="h-full flex overflow-hidden">
       {view === 'tables' && (
-        <div className="flex-1 flex flex-col bg-slate-100 overflow-hidden">
-          <ModeToggle />
-          {mode === 'dinein' ? (
-            <TableGrid tables={tables} userId={user?.id} onSelect={handleTableClick} />
-          ) : (
-            <TakeawayList orders={takeawayOrders} onNew={() => openTakeaway()} onOpen={openTakeaway} />
-          )}
-        </div>
+        <TableManagement
+          tables={tables}
+          userId={user?.id}
+          onSelect={handleTableClick}
+          takeawayOrders={takeawayOrders}
+          onNewTakeaway={() => openTakeaway()}
+          onOpenTakeaway={openTakeaway}
+        />
       )}
 
       {view === 'order' && (
@@ -135,6 +153,22 @@ export default function ServerPage() {
             onPlace={handlePlaceOrder}
           />
         </div>
+      )}
+
+      {ordersOpen && (
+        <ActiveOrdersModal
+          orders={activeOrdersQ.data ?? []}
+          tables={tables}
+          onOpen={handleOpenOrder}
+          onClose={() => useServerStore.getState().setOrdersOpen(false)}
+        />
+      )}
+      {paletteOpen && view === 'order' && (
+        <CommandPalette
+          menu={menuQ.data}
+          mode={mode === 'takeaway' ? 'takeaway' : 'dinein'}
+          onClose={() => useServerStore.getState().setPaletteOpen(false)}
+        />
       )}
 
       <PriceEditModal orderId={activeOrderId} />

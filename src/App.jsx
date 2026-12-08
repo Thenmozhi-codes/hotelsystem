@@ -5,6 +5,7 @@ import RealtimeSync from './shared/realtime/RealtimeSync';
 import { AuthProvider } from './contexts/AuthContext';
 import { SocketProvider } from './contexts/SocketContext';
 import ProtectedRoute from './components/ProtectedRoute';
+import AuthLayout from './pages/auth/AuthLayout';
 import Login from './pages/Login';
 import CommonLogin from './pages/CommonLogin';
 import DashboardLayout from './layouts/DashboardLayout';
@@ -35,8 +36,10 @@ function App() {
         <BrowserRouter>
           <Routes>
             {/* Login Routes */}
-            <Route path="/admin/login" element={<Login />} />
-            <Route path="/common/login" element={<CommonLogin />} />
+            <Route element={<AuthLayout />}>
+              <Route path="/admin/login" element={<Login />} />
+              <Route path="/common/login" element={<CommonLogin />} />
+            </Route>
             
             {/* Admin Routes with Dashboard Layout */}
             <Route element={<ProtectedRoute allowedRoles={['admin']} />}>

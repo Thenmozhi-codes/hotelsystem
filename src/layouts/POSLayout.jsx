@@ -2,10 +2,27 @@ import { useState, useEffect, useRef } from 'react';
 import { Outlet } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
-import { LogOut, Wifi, WifiOff, BellRing, ChefHat, Computer, X, CheckCircle2 } from 'lucide-react';
+import { LogOut, Wifi, WifiOff, BellRing, ChefHat, Computer, X, CheckCircle2, CalendarDays, Clock, ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatDistanceToNow } from 'date-fns';
 import bellAudio from '../assets/audio/bell.wav';
+import { useNow } from '../shared/hooks/useNow';
+import { useServerStore } from '../features/server/store';
+import ServerDock from '../features/server/components/ServerDock';
+
+const initials = (name = '') => name.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || 'U';
+
+/** Date + clock chips shown in the server header. */
+function DateTimeChips() {
+  const now = new Date(useNow(15_000));
+  const chip = 'flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm';
+  return (
+    <div className="hidden items-center gap-3 lg:flex">
+      <span className={chip}><CalendarDays size={16} className="text-slate-500" />{now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</span>
+      <span className={chip}><Clock size={16} className="text-slate-500" />{now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span>
+    </div>
+  );
+}
 
 export default function POSLayout({ roleType }) {
   const { user, logout } = useAuth();
@@ -13,12 +30,26 @@ export default function POSLayout({ roleType }) {
   const [notifications, setNotifications] = useState([]);
   const [showDropdown, setShowDropdown] = useState(false);
   const dropdownRef = useRef(null);
+  const [showUserMenu, setShowUserMenu] = useState(false);
+  const userMenuRef = useRef(null);
+  const isServer = roleType === 'server';
+  const serverView = useServerStore((st) => st.view);
+
+  // Maroon colour theme for the server POS only (see index.css).
+  useEffect(() => {
+    if (!isServer) return;
+    document.body.dataset.theme = 'maroon';
+    return () => { delete document.body.dataset.theme; };
+  }, [isServer]);
 
   // Handle click outside to close dropdown
   useEffect(() => {
     function handleClickOutside(event) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setShowDropdown(false);
+      }
+      if (userMenuRef.current && !userMenuRef.current.contains(event.target)) {
+        setShowUserMenu(false);
       }
     }
     document.addEventListener("mousedown", handleClickOutside);
@@ -101,7 +132,22 @@ export default function POSLayout({ roleType }) {
   return (
     <div className="h-screen bg-slate-100 flex flex-col overflow-hidden">
       {/* Top Navbar */}
-      <header className="h-16 bg-gradient-to-r from-orange-600 to-orange-700 text-white flex items-center justify-between px-4 lg:px-6 shrink-0 shadow-lg border-b border-white/5 z-20">
+      <header className={`flex items-center justify-between px-4 lg:px-6 shrink-0 z-20 ${isServer ? 'h-20 bg-white text-slate-900 border-b border-slate-200' : 'h-16 bg-gradient-to-r from-orange-600 to-orange-700 text-white shadow-lg border-b border-white/5'}`}>
+        {isServer ? (
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="h-11 w-1 shrink-0 rounded-full bg-orange-600" />
+            <div className="min-w-0">
+            <h1 className="truncate text-2xl font-extrabold leading-tight text-slate-900 sm:text-[28px]">
+              {serverView === 'tables' ? 'Table Management' : 'Take Order'}
+            </h1>
+            <p className="hidden truncate text-xs font-medium text-slate-500 sm:block">
+              {serverView === 'tables'
+                ? 'Monitor table status, assign orders and manage dine-in seamlessly.'
+                : 'Add items to the cart and send them to the kitchen.'}
+            </p>
+            </div>
+          </div>
+        ) : (
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2 text-white font-display font-semibold text-xl">
             {roleType === 'kitchen' && <ChefHat size={28} className="text-white" />}
@@ -120,8 +166,10 @@ export default function POSLayout({ roleType }) {
             )}
           </div>
         </div>
+        )}
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3 sm:gap-4">
+          {isServer && <DateTimeChips />}
           {/* Notification Center */}
           <div className="relative" ref={dropdownRef}>
             <button 
@@ -129,11 +177,11 @@ export default function POSLayout({ roleType }) {
                 setShowDropdown(!showDropdown);
                 if (!showDropdown) markAllRead();
               }}
-              className={`relative p-2 transition-colors rounded-full ${showDropdown ? 'bg-white/30 text-white' : 'text-orange-50 bg-white/15 hover:text-white hover:bg-white/25'}`}
+              className={`relative p-2 transition-colors rounded-full ${isServer ? (showDropdown ? 'bg-orange-100 text-orange-600' : 'border border-slate-200 bg-white p-2.5 text-slate-600 shadow-sm hover:text-orange-600') : showDropdown ? 'bg-white/30 text-white' : 'text-orange-50 bg-white/15 hover:text-white hover:bg-white/25'}`}
             >
               <BellRing size={20} />
               {unreadCount > 0 && (
-                <span className="absolute top-0 right-0 w-4 h-4 bg-danger text-white text-[10px] font-bold rounded-full border-2 border-orange-700 flex items-center justify-center">
+                <span className={`absolute top-0 right-0 w-4 h-4 bg-danger text-white text-[10px] font-bold rounded-full border-2 flex items-center justify-center ${isServer ? 'border-white' : 'border-orange-700'}`}>
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
@@ -213,6 +261,30 @@ export default function POSLayout({ roleType }) {
             )}
           </div>
 
+          {isServer ? (
+            <div className="relative" ref={userMenuRef}>
+              <button
+                onClick={() => setShowUserMenu((v) => !v)}
+                className="flex cursor-pointer items-center gap-3 rounded-full py-1 pl-1 pr-2 transition-colors hover:bg-slate-50"
+              >
+                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-orange-500 to-orange-600 text-sm font-extrabold text-white shadow-md shadow-orange-500/30">
+                  {initials(user?.fullName)}
+                </span>
+                <span className="hidden text-left sm:block">
+                  <span className="block text-sm font-bold leading-tight text-slate-900">{user?.fullName}</span>
+                  <span className="block text-xs capitalize text-slate-500">{user?.roleName}</span>
+                </span>
+                <ChevronDown size={16} className="hidden text-slate-500 sm:block" />
+              </button>
+              {showUserMenu && (
+                <div className="absolute right-0 top-full z-50 mt-2 w-44 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+                  <button onClick={logout} className="flex w-full cursor-pointer items-center gap-2 px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-orange-50 hover:text-orange-600">
+                    <LogOut size={16} /> Logout
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
           <div className="flex items-center gap-3 pl-4 border-l border-slate-700">
             <div className="text-right hidden sm:block">
               <p className="text-sm font-semibold text-white">{user?.fullName}</p>
@@ -230,6 +302,7 @@ export default function POSLayout({ roleType }) {
               <LogOut size={20} />
             </button>
           </div>
+          )}
         </div>
       </header>
 
@@ -237,6 +310,8 @@ export default function POSLayout({ roleType }) {
       <main className="flex-1 overflow-auto bg-slate-100 relative">
         <Outlet />
       </main>
+
+      {isServer && <ServerDock />}
     </div>
   );
 }

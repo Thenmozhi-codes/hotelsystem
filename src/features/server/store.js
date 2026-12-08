@@ -4,11 +4,14 @@ import { useCartStore } from '../cart/store';
 const initial = {
   view: 'tables', // 'tables' | 'order'
   mode: 'dinein', // 'dinein' | 'takeaway'
+  tableView: 'grid', // 'grid' | 'list'
   selectedTableId: null,
   activeOrderId: null, // existing order we are appending to (null = new order)
   activeCategory: 'all',
   searchQuery: '',
   isCartOpen: false,
+  paletteOpen: false, // Ctrl+K quick add
+  ordersOpen: false, // Open orders panel
   editingPrice: null, // { itemId, currentPrice }
   priceInput: '',
   confirmDeleteId: null,
@@ -19,9 +22,12 @@ export const useServerStore = create((set) => ({
   ...initial,
 
   setMode: (mode) => set({ mode }),
+  setTableView: (tableView) => set({ tableView }),
   setActiveCategory: (activeCategory) => set({ activeCategory }),
   setSearchQuery: (searchQuery) => set({ searchQuery }),
   setCartOpen: (isCartOpen) => set({ isCartOpen }),
+  setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
+  setOrdersOpen: (ordersOpen) => set({ ordersOpen }),
 
   openTable: (tableId, orderId) => {
     useCartStore.getState().clear();
@@ -41,6 +47,7 @@ export const useServerStore = create((set) => ({
       selectedTableId: null,
       activeOrderId: null,
       isCartOpen: false,
+      paletteOpen: false,
       editingPrice: null,
       priceInput: '',
       confirmDeleteId: null,

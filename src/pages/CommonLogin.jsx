@@ -1,26 +1,40 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
+import { Check, LockOpen } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { Delete, Check, X } from 'lucide-react';
-import AuthLayout, { AuthSwitch } from './auth/AuthLayout';
+import { AuthSwitch, TicketCard, useAuthStage } from './auth/AuthLayout';
+import Keypad from './auth/Keypad';
+import Welcome from './auth/Welcome';
+import { firstName, roleHome } from './auth/brand';
+
+const MAX_LENGTH = 10;
 
 export default function CommonLogin() {
   const [passcode, setPasscode] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [shake, setShake] = useState(false);
+  const [pressed, setPressed] = useState('');
+  const [welcome, setWelcome] = useState(null);
+  const celebrating = useRef(false); // keeps the auto-redirect away until the welcome moment has played
+  const timers = useRef([]);
   const { loginWithPasscode, user } = useAuth();
+  const { fire } = useAuthStage();
   const navigate = useNavigate();
 
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const later = (fn, ms) => timers.current.push(setTimeout(fn, ms));
+
   const handleDigit = (digit) => {
-    if (passcode.length < 10) {
-      setPasscode(prev => prev + digit);
-      setError('');
-    }
+    if (loading || welcome || passcode.length >= MAX_LENGTH) return;
+    setPasscode((prev) => prev + digit);
+    setError('');
+    fire('tap');
   };
 
   const handleErase = () => {
-    setPasscode(prev => prev.slice(0, -1));
+    setPasscode((prev) => prev.slice(0, -1));
   };
 
   const handleClear = () => {
@@ -28,121 +42,126 @@ export default function CommonLogin() {
     setError('');
   };
 
-  const triggerShake = () => {
-    setShake(true);
-    setTimeout(() => setShake(false), 500);
-  };
-
   const handleSubmit = async () => {
-    if (!passcode || loading) return;
+    if (!passcode || loading || welcome) return;
     setError('');
     setLoading(true);
+    celebrating.current = true;
 
     try {
       const userData = await loginWithPasscode(passcode);
-      switch (userData.roleName) {
-        case 'admin': navigate('/admin'); break;
-        case 'server': navigate('/server'); break;
-        case 'kitchen': navigate('/kitchen'); break;
-        case 'cashier': navigate('/cashier'); break;
-        default: navigate('/common/login');
-      }
+      const home = roleHome(userData.roleName);
+      const destination = home || { path: '/common/login', label: 'the app' };
+      setWelcome({ name: firstName(userData), label: destination.label });
+      fire('success');
+      later(() => navigate(destination.path), 1100);
     } catch (err) {
+      celebrating.current = false;
       setError(err.response?.data?.message || 'Invalid passcode');
       setPasscode('');
-      triggerShake();
+      setShake(true);
+      fire('error');
+      later(() => setShake(false), 500);
     } finally {
       setLoading(false);
     }
   };
 
-  // Physical keyboard: digits type, Backspace erases, Esc clears, Enter unlocks.
+  // Physical keyboard: digits type, Backspace erases, Esc clears, Enter unlocks. The matching key lights up.
   useEffect(() => {
     const onKeyDown = (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (/^\d$/.test(e.key)) handleDigit(e.key);
+      const isDigit = /^\d$/.test(e.key);
+      if (isDigit) handleDigit(e.key);
       else if (e.key === 'Backspace') handleErase();
       else if (e.key === 'Escape') handleClear();
       else if (e.key === 'Enter' && !(e.target instanceof HTMLElement && e.target.closest('button, a'))) handleSubmit();
+      else return;
+      if (isDigit || e.key === 'Backspace' || e.key === 'Escape') {
+        setPressed(e.key);
+        later(() => setPressed(''), 140);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   });
 
-  if (user) {
-    switch (user.roleName) {
-      case 'admin': return <Navigate to="/admin" replace />;
-      case 'server': return <Navigate to="/server" replace />;
-      case 'kitchen': return <Navigate to="/kitchen" replace />;
-      case 'cashier': return <Navigate to="/cashier" replace />;
-      default: break;
-    }
+  if (user && !celebrating.current) {
+    const home = roleHome(user.roleName);
+    if (home) return <Navigate to={home.path} replace />;
   }
 
-  const digits = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  const slots = Math.max(4, passcode.length);
+  const hasError = Boolean(error);
 
-  const digitClass = 'flex h-16 w-16 cursor-pointer select-none touch-manipulation items-center justify-center rounded-full border border-slate-200 bg-white font-display text-2xl font-semibold text-slate-800 shadow-sm transition-all duration-150 hover:border-primary/50 hover:shadow-md active:scale-95 active:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-40 sm:h-[4.5rem] sm:w-[4.5rem] [@media(max-height:800px)]:h-14 [@media(max-height:800px)]:w-14';
-  const sideClass = 'flex h-16 w-16 cursor-pointer select-none touch-manipulation items-center justify-center rounded-full border shadow-sm transition-all duration-150 hover:shadow-md active:scale-95 disabled:cursor-not-allowed disabled:opacity-30 sm:h-[4.5rem] sm:w-[4.5rem] [@media(max-height:800px)]:h-14 [@media(max-height:800px)]:w-14';
+  const top = (
+    <>
+      <AuthSwitch active="staff" />
+      <div className="mt-[clamp(0.75rem,2.4vh,1.25rem)] text-center">
+        <h2 className="text-2xl font-extrabold text-slate-900">Staff login</h2>
+        <div className="mt-0.5 min-h-5 text-sm leading-snug text-balance" aria-live="polite">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.p
+              key={hasError ? 'error' : welcome ? 'ok' : 'hint'}
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+              className={hasError ? 'font-semibold text-danger' : 'text-slate-500'}
+            >
+              {hasError ? error : welcome ? 'Signed in' : 'Enter your passcode'}
+            </motion.p>
+          </AnimatePresence>
+        </div>
+      </div>
+    </>
+  );
 
   return (
-    <AuthLayout>
-      <div className="w-full max-w-sm animate-rise touch-manipulation rounded-3xl border border-slate-200 bg-white p-6 shadow-xl sm:p-8 [@media(max-height:800px)]:p-5 sm:[@media(max-height:800px)]:p-5">
-        <AuthSwitch active="staff" />
-
-        <div className="mb-4 mt-5 text-center">
-          <h2 className="text-2xl font-semibold text-slate-900">Staff Login</h2>
-          <p className="mt-0.5 text-sm text-slate-500">Enter your passcode</p>
-        </div>
-
-        {/* Passcode display */}
-        <div className={`mb-5 flex flex-col items-center ${shake ? 'animate-shake' : ''}`}>
-          <div className="mb-1.5 flex h-8 items-center justify-center gap-3">
-            {passcode.length === 0
-              ? [0, 1, 2, 3].map((i) => <div key={i} className="h-4 w-4 rounded-full border-2 border-slate-300" />)
-              : passcode.split('').map((_, i) => (
-                  <div key={i} className="h-4 w-4 animate-scale-in rounded-full bg-primary shadow-md shadow-primary/40" />
-                ))}
-          </div>
-          <div className="h-6">
-            {error && (
-              <div className="flex animate-fade-in items-center gap-1.5 rounded-xl border border-danger/30 bg-danger/10 px-3 py-1 text-xs text-danger sm:text-sm">
-                <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-danger" />
-                {error}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Numpad */}
-        <div className="grid grid-cols-3 justify-items-center gap-3 [@media(max-height:800px)]:gap-2.5">
-          {digits.map((d) => (
-            <button key={d} onClick={() => handleDigit(String(d))} disabled={loading} className={digitClass}>{d}</button>
-          ))}
-
-          <button onClick={handleClear} disabled={loading} title="Clear (Esc)" aria-label="Clear" className={`${sideClass} border-danger/30 bg-danger/10 text-danger hover:bg-danger/15`}>
-            <X size={22} strokeWidth={2.5} />
-          </button>
-          <button onClick={() => handleDigit('0')} disabled={loading} className={digitClass}>0</button>
-          <button onClick={handleErase} disabled={loading || passcode.length === 0} title="Erase (Backspace)" aria-label="Erase" className={`${sideClass} border-amber-300/60 bg-amber-50 text-amber-700 hover:bg-amber-100`}>
-            <Delete size={22} strokeWidth={2} />
-          </button>
-        </div>
-
-        <button
-          onClick={handleSubmit}
-          disabled={loading || passcode.length === 0}
-          className="mt-4 flex w-full cursor-pointer touch-manipulation items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-primary to-primary-hover py-3.5 text-base font-bold text-white shadow-lg shadow-primary/25 transition-all duration-200 hover:shadow-xl active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
-        >
-          {loading ? (
-            <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+    <TicketCard
+      top={top}
+      shake={shake}
+      done={Boolean(welcome)}
+      doneContent={welcome && <Welcome name={welcome.name} destination={welcome.label} />}
+    >
+      <div
+        role="img"
+        aria-label={`${passcode.length} digit${passcode.length === 1 ? '' : 's'} entered`}
+        className="mb-[clamp(0.6rem,1.8vh,1rem)] flex h-[clamp(2.5rem,5.4vh,3.25rem)] items-center justify-center gap-3 rounded-2xl bg-slate-50"
+      >
+        {Array.from({ length: slots }, (_, i) =>
+          i < passcode.length ? (
+            <span key={`f${i}`} className="h-3.5 w-3.5 animate-scale-in rounded-full bg-primary shadow-md shadow-primary/40" />
           ) : (
-            <>
-              <span>Unlock</span>
-              <Check size={20} strokeWidth={3} />
-            </>
-          )}
-        </button>
+            <span key={`e${i}`} className={`h-3.5 w-3.5 rounded-full border-2 transition-colors ${hasError ? 'border-danger/50' : 'border-slate-300'}`} />
+          ),
+        )}
       </div>
-    </AuthLayout>
+
+      <Keypad
+        onDigit={handleDigit}
+        onClear={handleClear}
+        onErase={handleErase}
+        disabled={loading}
+        canErase={passcode.length > 0}
+        pressed={pressed}
+      />
+
+      <button
+        type="button"
+        onClick={handleSubmit}
+        disabled={loading || passcode.length === 0}
+        className="mt-[clamp(0.6rem,1.8vh,1rem)] flex h-[clamp(2.75rem,6.4vh,3.5rem)] w-full cursor-pointer touch-manipulation items-center justify-center gap-2 rounded-2xl bg-primary text-base font-bold text-white shadow-[inset_0_-3px_0_rgb(0_0_0/0.2),0_10px_18px_-8px_rgb(234_88_12/0.6)] transition-all duration-150 hover:bg-primary-hover active:translate-y-px active:shadow-[inset_0_-1px_0_rgb(0_0_0/0.2)] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"
+      >
+        {loading ? (
+          <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+        ) : (
+          <>
+            {passcode.length > 0 ? <LockOpen size={19} strokeWidth={2.5} /> : <Check size={19} strokeWidth={3} className="opacity-0" />}
+            <span>Unlock</span>
+          </>
+        )}
+      </button>
+    </TicketCard>
   );
 }

@@ -51,7 +51,7 @@ api.interceptors.response.use(
     // If error is 401 and we haven't tried refreshing yet
     if (error.response?.status === 401 && !originalRequest._retry) {
       // Don't intercept requests to login or refresh themselves
-      if (originalRequest.url.includes('/auth/login') || originalRequest.url.includes('/auth/refresh')) {
+      if (['/auth/login', '/auth/passcode-login', '/auth/refresh'].some((path) => originalRequest.url.includes(path))) {
         return Promise.reject(error);
       }
       

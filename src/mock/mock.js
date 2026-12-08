@@ -1,3 +1,10 @@
+import mealsImg from '../assets/demo/meals.webp';
+import biryaniImg from '../assets/demo/biryani.webp';
+import curryImg from '../assets/demo/curry.webp';
+import vadaImg from '../assets/demo/vada.webp';
+import samosaImg from '../assets/demo/samosa.webp';
+import pakodaImg from '../assets/demo/pakoda.webp';
+import chickenImg from '../assets/demo/chicken.webp';
 // Frontend-only mode: fake API + socket. Data resets on page refresh.
 const now = () => new Date().toISOString();
 let seq = 100;
@@ -140,6 +147,15 @@ export const mockSocket = {
   emit(event, x, cb) { cb?.(ack(event, x)); },
   timeout: () => ({ emit: (event, x, cb) => cb?.(null, ack(event, x)) }),
 };
+
+// Demo dishes with photos (replace with real ones)
+const demo = [[mealsImg, 'Egg Meals'], [chickenImg, 'Chicken Fry'], [curryImg, 'Veg Curry'], [biryaniImg, 'Chicken Biryani'], [vadaImg, 'Medu Vada'], [samosaImg, 'Samosa']];
+menu.forEach((m, i) => { m.demoImage = demo[i][0]; m.item_name = demo[i][1]; });
+menu.push({ ...menu[4], id: 7, item_code: 'M7', item_name: 'Veg Pakoda', demoImage: pakodaImg });
+[['Snacks', [5, 6, 7]]].forEach(([name, ids]) => {
+  categories[2].name = name;
+  ids.forEach((x) => Object.assign(find(menu, x), { category_id: 3, category_name: name, food_type: 'veg' }));
+});
 
 // Demo floor: zones, seats and a few live tables
 tables.length = 0;

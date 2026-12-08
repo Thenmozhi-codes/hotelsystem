@@ -1,101 +1,180 @@
-import { useState } from 'react';
-import { BellRing, CalendarClock, CircleCheck, Clock, Fan, LayoutGrid, Lock, ReceiptText, Snowflake, Trees, Users } from 'lucide-react';
-import { useActiveOrders } from '../../orders/hooks';
+import { memo, useMemo, useState } from 'react';
+import { CalendarDays, Clock, Fan, Layers, Leaf, LayoutGrid, Lock, Search, Snowflake, Users } from 'lucide-react';
 import { useNow } from '../../../shared/hooks/useNow';
+import { useServerStore } from '../store';
+import { formatClock, STATUS, STATUS_ORDER } from '../tableStatus';
+import TableArt from './TableArt';
 
-const STATUS = {
-  free: { label: 'Free', Icon: CircleCheck, card: 'border-emerald-300 bg-emerald-50', fill: 'bg-emerald-600' },
-  occupied: { label: 'Occupied', Icon: Users, card: 'border-red-300 bg-red-50', fill: 'bg-red-600' },
-  reserved: { label: 'Reserved', Icon: CalendarClock, card: 'border-amber-300 bg-amber-50', fill: 'bg-amber-600' },
-  bill: { label: 'Bill pending', Icon: ReceiptText, card: 'border-blue-300 bg-blue-50', fill: 'bg-blue-600' },
-  ready: { label: 'Food ready', Icon: BellRing, card: 'border-purple-400 bg-purple-50', fill: 'bg-purple-600' },
+const ZONE_ICONS = {
+  'AC Hall': { Icon: Snowflake, color: 'text-sky-500' },
+  Garden: { Icon: Leaf, color: 'text-emerald-500' },
+  'Non-AC Hall': { Icon: Fan, color: 'text-teal-500' },
 };
-const ZONE_ICONS = { 'AC Hall': Snowflake, 'Non-AC Hall': Fan, Garden: Trees };
 
-function statusOf(table, order) {
-  if (order?.status === 'billing') return 'bill';
-  if (order?.items?.some((i) => i.status === 'ready')) return 'ready';
-  if (order || table.status === 'occupied') return 'occupied';
-  return table.status === 'reserved' ? 'reserved' : 'free';
+const reservedTime = (table) => {
+  const d = new Date(table.reserved_at ?? table.updated_at);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }).toUpperCase();
+};
+
+const WARN_MIN = 30;
+const LATE_MIN = 45;
+
+/** Timer colour grows with waiting time: normal, amber after 30 min, red after 45 min. */
+const timerTone = (mins) => (mins >= LATE_MIN ? 'text-red-600' : mins >= WARN_MIN ? 'text-amber-600' : 'text-slate-700');
+
+function Elapsed({ since }) {
+  const now = useNow(1000);
+  const ms = now - new Date(since).getTime();
+  return <span className={`tabular-nums ${timerTone(ms / 60000)}`}>{formatClock(ms)}</span>;
 }
 
-/** Top view: chairs split above and below the table. */
-function TableArt({ seats, fill, round, children }) {
-  const row = (count) => (
-    <div className="flex justify-center gap-1.5">
-      {Array.from({ length: count }, (_, i) => <span key={i} className={`h-3 w-7 rounded-full opacity-60 ${fill}`} />)}
-    </div>
-  );
-  const top = Math.min(4, Math.ceil(seats / 2));
+const TableCard = memo(function TableCard({ row, userId, onSelect }) {
+  const { table, order, key } = row;
+  const s = STATUS[key];
+  const locked = table.is_locked && table.lock_holder_id !== userId;
+  const showTimer = order?.created_at && (key === 'occupied' || key === 'bill');
+  const now = useNow(15_000);
+  const mins = showTimer ? (now - new Date(order.created_at).getTime()) / 60000 : 0;
+  const late = showTimer && mins >= LATE_MIN;
+
   return (
-    <div className="space-y-1.5">
-      {row(top)}
-      <div className={`mx-auto flex flex-col items-center justify-center text-white shadow-lg ${fill} ${round ? 'h-24 w-24 rounded-full' : `h-20 rounded-2xl ${seats > 4 ? 'w-40' : 'w-28'}`}`}>{children}</div>
-      {row(Math.min(4, Math.floor(seats / 2)))}
-    </div>
+    <button
+      type="button"
+      disabled={!table.is_active || locked}
+      onClick={() => onSelect(table)}
+      className={`relative flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border px-3 pb-2.5 pt-2.5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 ${s.card} ${late ? 'ring-2 ring-red-400' : ''}`}
+    >
+      {key === 'ready' && (
+        <span
+          className="pointer-events-none absolute inset-0 animate-pulse rounded-2xl ring-2 ring-purple-400"
+          style={{ animationDuration: '1.6s' }}
+        />
+      )}
+      {locked && (
+        <span className="absolute left-2 top-2 flex items-center gap-1 text-xs font-bold text-red-700">
+          <Lock size={12} />{table.locked_by_name?.split(' ')[0]}
+        </span>
+      )}
+      <TableArt seats={table.capacity} art={s.art} round={table.floor === 'Garden'}>
+        <span className="text-xl font-extrabold leading-none">{table.table_no}</span>
+        <span className="mt-1 flex items-center gap-0.5 text-[11px] font-bold leading-none text-slate-500"><Users size={11} />{table.capacity}</span>
+      </TableArt>
+
+      {key === 'free' || key === 'ready' ? (
+        <span className={`flex items-center gap-1.5 rounded-full px-4 py-1 text-[13px] font-bold ${s.pill}`}>
+          {key === 'ready' && <s.Icon size={14} />}{s.label}
+        </span>
+      ) : (
+        <div className="flex flex-col items-center gap-0.5">
+          <span className={`flex items-center gap-1 text-[13px] font-bold ${s.text}`}><s.Icon size={14} />{s.label}</span>
+          {showTimer ? (
+            <span className="flex items-center gap-1 text-[13px] font-bold"><Clock size={13} className="text-slate-500" /><Elapsed since={order.created_at} /></span>
+          ) : key === 'reserved' && reservedTime(table) ? (
+            <span className="flex items-center gap-1 text-[13px] font-bold text-slate-700"><CalendarDays size={13} className="text-slate-500" />{reservedTime(table)}</span>
+          ) : null}
+        </div>
+      )}
+    </button>
+  );
+});
+
+function ListRow({ row, userId, onSelect }) {
+  const { table, order, key } = row;
+  const s = STATUS[key];
+  const locked = table.is_locked && table.lock_holder_id !== userId;
+  const amount = Number(order?.grand_total || order?.total_amount || order?.subtotal || 0);
+  return (
+    <button
+      type="button"
+      disabled={!table.is_active || locked}
+      onClick={() => onSelect(table)}
+      className="grid w-full cursor-pointer grid-cols-[1.2fr_1fr_.8fr_1.2fr_1fr_1fr] items-center gap-3 border-b border-slate-100 px-5 py-3 text-left text-sm transition-colors last:border-0 hover:bg-orange-50/50 disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      <span className="flex items-center gap-3 font-extrabold text-slate-900">
+        <span className={`flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br text-white ${s.body}`}>{table.table_no}</span>
+        {locked && <Lock size={13} className="text-red-600" />}
+      </span>
+      <span className="text-slate-600">{table.floor}</span>
+      <span className="flex items-center gap-1 text-slate-600"><Users size={14} />{table.capacity}</span>
+      <span><span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${s.pill}`}><s.Icon size={12} />{s.label}</span></span>
+      <span className="font-semibold text-slate-600">{order?.created_at ? <span className="flex items-center gap-1"><Clock size={13} /><Elapsed since={order.created_at} /></span> : key === 'reserved' ? reservedTime(table) : '—'}</span>
+      <span className="text-right font-extrabold text-slate-900">{amount ? `₹${amount.toLocaleString('en-IN')}` : '—'}</span>
+    </button>
   );
 }
 
-export default function TableGrid({ tables, userId, onSelect }) {
+export default function TableGrid({ rows, userId, onSelect }) {
+  const tableView = useServerStore((s) => s.tableView);
   const [zone, setZone] = useState('All');
-  const orders = useActiveOrders().data || [];
-  const now = useNow(30000);
-  const rows = tables.map((table) => {
-    const order = orders.find((o) => o.table_id === table.id);
-    return { table, order, key: statusOf(table, order) };
-  });
-  const zones = ['All', ...new Set(tables.map((t) => t.floor).filter(Boolean))];
-  const inZone = (z) => rows.filter((r) => z === 'All' || r.table.floor === z);
+  const [query, setQuery] = useState('');
+
+  const zones = useMemo(() => [...new Set(rows.map((r) => r.table.floor).filter(Boolean))], [rows]);
+  const inZone = useMemo(() => rows.filter((r) => zone === 'All' || r.table.floor === zone), [rows, zone]);
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return q ? inZone.filter((r) => r.table.table_no.toLowerCase().includes(q)) : inZone;
+  }, [inZone, query]);
 
   return (
-    <div className="flex flex-1 flex-col gap-3 overflow-hidden p-3">
-      <div className="flex shrink-0 gap-3 overflow-x-auto">
+    <>
+      <div className="flex shrink-0 flex-wrap items-center gap-3 px-6 pt-4">
+        <button
+          type="button"
+          onClick={() => setZone('All')}
+          className={`flex cursor-pointer items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-bold shadow-sm transition-colors ${zone === 'All' ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'}`}
+        >
+          <Layers size={16} /> All ({rows.length})
+        </button>
         {zones.map((z) => {
-          const Icon = ZONE_ICONS[z] || LayoutGrid;
+          const { Icon, color } = ZONE_ICONS[z] || { Icon: LayoutGrid, color: 'text-slate-500' };
+          const active = zone === z;
           return (
-            <button key={z} onClick={() => setZone(z)} className={`flex min-w-40 flex-1 cursor-pointer items-center gap-3 rounded-2xl px-4 py-3 text-left shadow-sm ${zone === z ? 'bg-slate-900 text-white' : 'bg-white'}`}>
-              <Icon size={26} />
-              <span>
-                <span className="block font-extrabold">{z}</span>
-                <span className="text-xs">{inZone(z).filter((r) => r.key === 'free').length} of {inZone(z).length} free</span>
-              </span>
+            <button
+              key={z}
+              type="button"
+              onClick={() => setZone(z)}
+              className={`flex cursor-pointer items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-bold shadow-sm transition-colors ${active ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'}`}
+            >
+              <Icon size={16} className={active ? '' : color} /> {z} ({rows.filter((r) => r.table.floor === z).length})
             </button>
           );
         })}
+        <label className="ml-auto flex w-full items-center rounded-full border border-slate-200 bg-white px-4 py-2.5 shadow-sm focus-within:border-orange-400 sm:w-64">
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search table (e.g., A1)"
+            className="min-w-0 flex-1 bg-transparent text-sm font-medium text-slate-800 outline-none placeholder:text-slate-400"
+          />
+          <Search size={16} className="text-slate-400" />
+        </label>
       </div>
 
-      <div className="flex shrink-0 flex-wrap gap-2 text-sm font-semibold">
-        {Object.entries(STATUS).map(([key, { label, Icon, fill }]) => (
-          <span key={key} className="flex items-center gap-2 rounded-full bg-white py-1 pl-1 pr-3">
-            <span className={`rounded-full p-1.5 text-white ${fill}`}><Icon size={14} /></span>
-            {label} {inZone(zone).filter((r) => r.key === key).length}
+      <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-1 px-6 pb-1 pt-4 text-[13px] font-semibold text-slate-700">
+        {STATUS_ORDER.map((k) => (
+          <span key={k} className="flex items-center gap-1.5">
+            <span className={`h-3 w-3 rounded-full ${STATUS[k].dot}`} />
+            {STATUS[k].label} ({inZone.filter((r) => r.key === k).length})
           </span>
         ))}
       </div>
 
-      <div className="grid flex-1 auto-rows-[minmax(11rem,1fr)] grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-3 overflow-y-auto">
-        {inZone(zone).map(({ table, order, key }) => {
-          const { label, Icon, card, fill } = STATUS[key];
-          const locked = table.is_locked && table.lock_holder_id !== userId;
-          const mins = order ? Math.max(0, Math.floor((new Date(now) - new Date(order.created_at)) / 60000)) : 0;
-          return (
-            <button key={table.id} disabled={!table.is_active || locked} onClick={() => onSelect(table)} className={`relative flex cursor-pointer flex-col items-center justify-center gap-2 rounded-3xl border-2 p-3 transition-transform active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 ${card}`}>
-              <span className={`absolute right-3 top-3 rounded-full p-1.5 text-white ${fill} ${key === 'ready' ? 'animate-bounce' : ''}`}><Icon size={16} /></span>
-              {locked && <span className="absolute left-3 top-3 flex items-center gap-1 text-xs font-bold text-red-700"><Lock size={14} />{table.locked_by_name}</span>}
-              <TableArt seats={table.capacity} fill={fill} round={table.floor === 'Garden'}>
-                <span className="text-xl font-extrabold">{table.table_no}</span>
-                <span className="flex items-center gap-1 text-xs"><Users size={12} />{table.capacity}</span>
-              </TableArt>
-              {order ? (
-                <span className="flex gap-3 text-sm font-extrabold">
-                  <span>₹{Number(order.grand_total || order.total_amount || order.subtotal || 0).toLocaleString('en-IN')}</span>
-                  <span className={`flex items-center gap-1 ${mins >= 30 ? 'text-red-700' : ''}`}><Clock size={14} />{mins}m</span>
-                </span>
-              ) : <span className="text-sm font-semibold">{label}</span>}
-            </button>
-          );
-        })}
+      <div className="flex-1 overflow-y-auto px-6 pb-6 pt-3">
+        {visible.length === 0 ? (
+          <p className="py-16 text-center text-slate-400">No tables found.</p>
+        ) : tableView === 'grid' ? (
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3">
+            {visible.map((row) => <TableCard key={row.table.id} row={row} userId={userId} onSelect={onSelect} />)}
+          </div>
+        ) : (
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="grid grid-cols-[1.2fr_1fr_.8fr_1.2fr_1fr_1fr] gap-3 border-b border-slate-100 bg-slate-50 px-5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <span>Table</span><span>Zone</span><span>Seats</span><span>Status</span><span>Time</span><span className="text-right">Amount</span>
+            </div>
+            {visible.map((row) => <ListRow key={row.table.id} row={row} userId={userId} onSelect={onSelect} />)}
+          </div>
+        )}
       </div>
-    </div>
+    </>
   );
 }
