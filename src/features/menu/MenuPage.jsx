@@ -1,0 +1,142 @@
+import { useEffect } from 'react';
+import { Plus } from 'lucide-react';
+import { paginate } from '../../shared/lib/pagination';
+import { useStockoutToast } from '../../shared/realtime/useStockoutToast';
+import Pagination from '../../shared/ui/Pagination';
+import Spinner from '../../shared/ui/Spinner';
+import { confirmStockToggle } from '../cashier/components/confirmStockToggle';
+import CategoryFormModal from './components/CategoryFormModal';
+import CategoryTable from './components/CategoryTable';
+import ItemFormModal from './components/ItemFormModal';
+import ItemTable from './components/ItemTable';
+import MenuToolbar from './components/MenuToolbar';
+import {
+  useAllCategories,
+  useAllMenuItems,
+  useDeleteCategory,
+  useDeleteMenuItem,
+  useToggleStockout,
+} from './hooks';
+import { useMenuStore } from './store';
+import { ADMIN_ROWS_PER_PAGE, filterAdminItems, filterCategories } from './utils';
+
+export default function MenuPage() {
+  const itemsQ = useAllMenuItems();
+  const categoriesQ = useAllCategories();
+  const toggleStock = useToggleStockout();
+  const removeItem = useDeleteMenuItem();
+  const removeCategory = useDeleteCategory();
+  useStockoutToast(); // "X is now out of stock" toast, as on the other screens
+
+  const { tab, search, categoryFilter, page: requestedPage, itemEditingId, categoryEditingId } = useMenuStore();
+  const ui = useMenuStore.getState();
+
+  // Leaving the page must not bring back a half-finished dialog, search or page next time.
+  useEffect(() => () => useMenuStore.getState().reset(), []);
+
+  if (itemsQ.isPending || categoriesQ.isPending) return <Spinner />;
+
+  if (itemsQ.isError || categoriesQ.isError) {
+    return (
+      <div className="p-8 text-center text-slate-600">
+        Couldn't load the menu.{' '}
+        <button onClick={() => [itemsQ, categoriesQ].forEach((q) => q.isError && q.refetch())} className="text-primary font-bold underline">
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  const items = itemsQ.data;
+  const categories = categoriesQ.data;
+
+  const visible = tab === 'items' ? filterAdminItems(items, search, categoryFilter) : filterCategories(categories, search);
+  const { page, totalPages, totalItems, start, rows } = paginate(visible, requestedPage, ADMIN_ROWS_PER_PAGE);
+
+  const editingItem = typeof itemEditingId === 'number' ? items.find((i) => i.id === itemEditingId) : null;
+  const itemFormOpen = itemEditingId === 'new' || !!editingItem;
+  const editingCategory = typeof categoryEditingId === 'number' ? categories.find((c) => c.id === categoryEditingId) : null;
+  const categoryFormOpen = categoryEditingId === 'new' || !!editingCategory;
+
+  const handleDeleteItem = (id) => {
+    if (!window.confirm('Are you sure?')) return;
+    removeItem.mutate(id);
+  };
+
+  const handleDeleteCategory = (id) => {
+    if (!window.confirm('Are you sure? This will fail if there are items in this category.')) return;
+    removeCategory.mutate(id);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-800">Menu Management</h1>
+          <p className="text-slate-500">Manage your categories and menu items</p>
+        </div>
+        <div className="flex gap-3">
+          <button
+            onClick={() => ui.openCategoryForm('new')}
+            className="bg-white cursor-pointer border border-slate-200 text-slate-700 hover:bg-slate-50 px-4 py-2 rounded-lg flex items-center gap-2 shadow-sm transition-colors"
+          >
+            <Plus size={20} />
+            <span className="hidden sm:inline">Add Category</span>
+          </button>
+          <button
+            onClick={() => ui.openItemForm('new')}
+            className="bg-primary cursor-pointer hover:bg-primary-hover text-white px-4 py-2 rounded-lg flex items-center gap-2 shadow-sm transition-colors"
+          >
+            <Plus size={20} />
+            <span className="hidden sm:inline">Add Item</span>
+          </button>
+        </div>
+      </div>
+
+      <MenuToolbar
+        tab={tab}
+        onTab={ui.setTab}
+        search={search}
+        onSearch={ui.setSearch}
+        categoryFilter={categoryFilter}
+        onCategoryFilter={ui.setCategoryFilter}
+        categories={categories}
+      />
+
+      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col">
+        {tab === 'items' ? (
+          <ItemTable
+            items={rows}
+            togglingId={toggleStock.isPending ? toggleStock.variables : null}
+            deletingId={removeItem.isPending ? removeItem.variables : null}
+            onToggle={(item) => confirmStockToggle(item, toggleStock.mutate)}
+            onEdit={ui.openItemForm}
+            onDelete={handleDeleteItem}
+          />
+        ) : (
+          <CategoryTable
+            categories={rows}
+            deletingId={removeCategory.isPending ? removeCategory.variables : null}
+            onEdit={ui.openCategoryForm}
+            onDelete={handleDeleteCategory}
+          />
+        )}
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          totalItems={totalItems}
+          start={start}
+          pageSize={ADMIN_ROWS_PER_PAGE}
+          onPage={ui.setPage}
+        />
+      </div>
+
+      {itemFormOpen && (
+        <ItemFormModal key={itemEditingId} item={editingItem} categories={categories} onClose={ui.closeItemForm} />
+      )}
+      {categoryFormOpen && (
+        <CategoryFormModal key={categoryEditingId} category={editingCategory} onClose={ui.closeCategoryForm} />
+      )}
+    </div>
+  );
+}

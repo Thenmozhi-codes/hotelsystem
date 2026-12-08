@@ -1,0 +1,136 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens: warm "restaurant" theme.
+ * The `slate` scale is redefined as a warm cream-to-espresso scale, so every existing
+ * slate-* class (backgrounds, borders, text) turns warm without touching the pages.
+ */
+@theme {
+  /* Brand */
+  --color-primary: #ea580c;
+  --color-primary-hover: #c2410c;
+  --color-secondary: #1f1a16;      /* espresso */
+  --color-accent: #fb923c;
+
+  /* Status */
+  --color-danger: #c62828;
+  --color-success: #2a7f4f;
+  --color-warning: #d97706;
+
+  /* Warm neutrals (replace Tailwind's cool slate) */
+  --color-slate-50: #fff6ec;
+  --color-slate-100: #fdeee0;
+  --color-slate-200: #f6dfca;
+  --color-slate-300: #d6cbb9;
+  --color-slate-400: #a89c8a;
+  --color-slate-500: #7a6e5f;
+  --color-slate-600: #5c5246;
+  --color-slate-700: #443c33;
+  --color-slate-800: #2e2823;
+  --color-slate-900: #1f1a16;
+  --color-slate-950: #130f0c;
+
+  /* Type */
+  --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* Softer, warm-tinted shadows */
+  --shadow-xs: 0 1px 2px 0 rgb(60 40 20 / 0.05);
+  --shadow-sm: 0 1px 3px 0 rgb(60 40 20 / 0.08), 0 1px 2px -1px rgb(60 40 20 / 0.06);
+  --shadow-md: 0 4px 10px -2px rgb(60 40 20 / 0.10), 0 2px 4px -2px rgb(60 40 20 / 0.06);
+  --shadow-lg: 0 12px 24px -6px rgb(60 40 20 / 0.14), 0 4px 8px -4px rgb(60 40 20 / 0.08);
+  --shadow-xl: 0 20px 36px -8px rgb(60 40 20 / 0.18), 0 8px 12px -6px rgb(60 40 20 / 0.08);
+  --shadow-2xl: 0 28px 56px -12px rgb(60 40 20 / 0.30);
+
+  /* Animations (used by the login screens) */
+  --animate-shake: shake 0.4s ease-in-out;
+  --animate-fade-in: fade-in 0.3s ease-out;
+  --animate-scale-in: scale-in 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  --animate-rise: rise 0.5s ease-out both;
+  --animate-steam: steam 3.4s ease-in-out infinite;
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-10px); }
+    40% { transform: translateX(10px); }
+    60% { transform: translateX(-6px); }
+    80% { transform: translateX(6px); }
+  }
+  @keyframes fade-in {
+    0% { opacity: 0; transform: translateY(-4px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes scale-in {
+    0% { transform: scale(0.2); opacity: 0; }
+    60% { transform: scale(1.2); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  @keyframes steam {
+    0% { opacity: 0; transform: translateY(10px); }
+    35% { opacity: 0.75; }
+    100% { opacity: 0; transform: translateY(-22px); }
+  }
+  @keyframes rise {
+    0% { opacity: 0; transform: translateY(12px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+}
+
+@layer base {
+  body {
+    background-color: var(--color-slate-50);
+    color: var(--color-slate-900);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Page titles and section headings use the display serif. */
+  h1, h2 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+
+  /* Playfair's default digits are old-style (uneven baseline); prices and counts need lining figures. */
+  h1, h2, h3, .font-display {
+    font-variant-numeric: lining-nums;
+  }
+
+  ::selection {
+    background-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Custom scrollbar for webkit */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-slate-300);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-slate-400);
+}
+
+h1, h2 { font-weight: 800; letter-spacing: -0.02em; }

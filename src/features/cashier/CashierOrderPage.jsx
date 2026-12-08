@@ -1,0 +1,195 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { useAuth } from '../../contexts/AuthContext';
+import { qk } from '../../shared/lib/queryKeys';
+import { useStockoutToast } from '../../shared/realtime/useStockoutToast';
+import Spinner from '../../shared/ui/Spinner';
+import BillingScreen from '../billing/BillingScreen';
+import { isLockedByOther } from '../billing/utils';
+import { useCartStore } from '../cart/store';
+import CommandPalette from '../pos/components/CommandPalette';
+import { useHotkeys } from '../pos/hooks';
+import { useActiveCategories, useActiveMenu } from '../menu/hooks';
+import { useActiveOrders, useOrder, usePlaceOrder } from '../orders/hooks';
+import { useTableLock, useTables } from '../tables/hooks';
+import { CartBar, CartSheet } from './components/CartDock';
+import CashierCartPanel from './components/CashierCartPanel';
+import CashierMenuPanel, { MENU_SEARCH_ID } from './components/CashierMenuPanel';
+import CashierTableGrid from './components/CashierTableGrid';
+import CashierTakeawayGrid from './components/CashierTakeawayGrid';
+import ModeTabs from './components/ModeTabs';
+import { useCashierStore } from './store';
+
+export default function CashierOrderPage() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  const view = useCashierStore((s) => s.view);
+  const mode = useCashierStore((s) => s.mode);
+  const selectedTableId = useCashierStore((s) => s.selectedTableId);
+  const activeOrderId = useCashierStore((s) => s.activeOrderId);
+  const billingOrderId = useCashierStore((s) => s.billingOrderId);
+  const { openTable, openTakeaway, openBilling, backToGrid, reset } = useCashierStore.getState();
+
+  // ── Server data (cached, kept fresh by socket events via useRealtimeSync) ──
+  const tablesQ = useTables();
+  const menuQ = useActiveMenu();
+  const categoriesQ = useActiveCategories();
+  const activeOrdersQ = useActiveOrders();
+  const orderQ = useOrder(activeOrderId);
+  const placeOrder = usePlaceOrder();
+  const placing = useRef(false); // isPending lags a tick behind; guard fast double taps synchronously
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  const lockTable = useTableLock(selectedTableId);
+  useStockoutToast();
+
+  // Leaving the page must not leave a half-open order behind (the table lock is released by useTableLock).
+  useEffect(() => () => reset(), [reset]);
+
+  // Never allow "place" before the existing order has loaded, or we'd create a duplicate order.
+  const orderReady = !activeOrderId || orderQ.isSuccess;
+
+  const tables = tablesQ.data ?? [];
+  const selectedTable = useMemo(() => tables.find((t) => t.id === selectedTableId) ?? null, [tables, selectedTableId]);
+  const takeawayOrders = useMemo(
+    () => (activeOrdersQ.data ?? []).filter((o) => o.order_type === 'takeaway'),
+    [activeOrdersQ.data]
+  );
+
+  const refreshLists = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: qk.tables.all });
+    queryClient.invalidateQueries({ queryKey: qk.orders.all });
+  }, [queryClient]);
+
+  const handleBack = useCallback(() => {
+    backToGrid();
+    refreshLists();
+  }, [backToGrid, refreshLists]);
+
+  const handleOpenTable = useCallback(
+    async (table) => {
+      if (isLockedByOther(table, user?.id)) {
+        toast.error(`Table locked by ${table.locked_by_name}`);
+        return;
+      }
+      const locked = await lockTable(table.id);
+      if (!locked) return; // someone else got it first
+      openTable(table.id, table.current_order_id);
+    },
+    [user?.id, lockTable, openTable]
+  );
+
+  const handleBill = useCallback(
+    (table) => {
+      if (table.current_order_id) openBilling(table.current_order_id);
+    },
+    [openBilling]
+  );
+
+  const handlePlaceOrder = () => {
+    const items = useCartStore.getState().items;
+    if (items.length === 0 || placing.current || !orderReady) return;
+    placing.current = true;
+    placeOrder.mutate(
+      {
+        orderId: activeOrderId, // append when we are on an existing order
+        orderType: mode === 'takeaway' ? 'takeaway' : 'dine_in',
+        tableId: mode === 'takeaway' ? null : selectedTableId,
+        items,
+      },
+      {
+        onSuccess: handleBack,
+        onSettled: () => { placing.current = false; },
+      }
+    );
+  };
+
+  // A cart sheet or palette left open must not survive leaving the order screen.
+  useEffect(() => {
+    if (view !== 'order') {
+      setSheetOpen(false);
+      setPaletteOpen(false);
+    }
+  }, [view]);
+
+  // Keyboard shortcuts while taking an order: Ctrl+K quick add, / search, Ctrl+Enter send.
+  useHotkeys(
+    {
+      'mod+k': () => setPaletteOpen(true),
+      '/': () => {
+        document.getElementById(MENU_SEARCH_ID)?.focus();
+      },
+      'mod+enter': () => {
+        handlePlaceOrder();
+      },
+    },
+    view === 'order' && !paletteOpen
+  );
+
+  // ── Loading / error ──
+  if (tablesQ.isPending || menuQ.isPending || categoriesQ.isPending) return <Spinner />;
+
+  if (tablesQ.isError || menuQ.isError || categoriesQ.isError) {
+    return (
+      <div className="p-8 text-center text-slate-600">
+        Couldn't load POS data.{' '}
+        <button
+          onClick={() => [tablesQ, menuQ, categoriesQ].forEach((q) => q.isError && q.refetch())}
+          className="text-primary font-bold underline"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  if (view === 'billing') {
+    return <BillingScreen orderId={billingOrderId} tables={tables} userId={user?.id} onBack={handleBack} onDone={handleBack} />;
+  }
+
+  if (view === 'order') {
+    const renderCart = (inSheet) => (
+      <CashierCartPanel
+        existingOrder={orderQ.data}
+        selectedTable={selectedTable}
+        canPlace={orderReady}
+        isPlacing={placeOrder.isPending}
+        onPlace={handlePlaceOrder}
+        inSheet={inSheet}
+      />
+    );
+
+    return (
+      <div className="h-full flex flex-col lg:flex-row overflow-hidden">
+        <CashierMenuPanel
+          menu={menuQ.data}
+          categories={categoriesQ.data}
+          selectedTable={selectedTable}
+          onBack={handleBack}
+          onOpenPalette={() => setPaletteOpen(true)}
+        />
+
+        {/* Wide screens: the cart sits beside the menu. Narrow screens: a bottom bar opens it as a sheet. */}
+        <aside className="hidden w-[420px] shrink-0 border-l border-slate-200 lg:flex lg:flex-col">{renderCart(false)}</aside>
+        <CartBar onOpen={() => setSheetOpen(true)} />
+        <CartSheet open={sheetOpen} onOpenChange={setSheetOpen}>{renderCart(true)}</CartSheet>
+
+        {paletteOpen && <CommandPalette menu={menuQ.data} mode={mode} onClose={() => setPaletteOpen(false)} />}
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-full flex flex-col bg-slate-50 overflow-hidden">
+      <ModeTabs />
+      {mode === 'dinein' ? (
+        <CashierTableGrid tables={tables} userId={user?.id} onOpen={handleOpenTable} onBill={handleBill} />
+      ) : (
+        <CashierTakeawayGrid orders={takeawayOrders} onNew={() => openTakeaway()} onOpen={openTakeaway} />
+      )}
+    </div>
+  );
+}

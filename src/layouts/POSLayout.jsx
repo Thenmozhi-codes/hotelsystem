@@ -1,0 +1,242 @@
+import { useState, useEffect, useRef } from 'react';
+import { Outlet } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
+import { useSocket } from '../contexts/SocketContext';
+import { LogOut, Wifi, WifiOff, BellRing, ChefHat, Computer, X, CheckCircle2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { formatDistanceToNow } from 'date-fns';
+import bellAudio from '../assets/audio/bell.wav';
+
+export default function POSLayout({ roleType }) {
+  const { user, logout } = useAuth();
+  const { socket, isConnected } = useSocket();
+  const [notifications, setNotifications] = useState([]);
+  const [showDropdown, setShowDropdown] = useState(false);
+  const dropdownRef = useRef(null);
+
+  // Handle click outside to close dropdown
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setShowDropdown(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const playBell = () => {
+    try {
+      const audio = new Audio(bellAudio);
+      audio.play().catch(e => console.log('Audio autoplay blocked', e));
+    } catch (e) {}
+  };
+
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleNewKot = (data) => {
+      // Kitchen specific notification
+      if (roleType === 'kitchen') {
+        const title = `New KOT #${data.kotNumber}`;
+        const desc = `Table: ${data.tableNo} - ${data.kot?.items?.length || 0} items`;
+        
+        setNotifications(prev => [{
+          id: Date.now(),
+          title,
+          desc,
+          items: data.kot?.items || [],
+          time: new Date(),
+          unread: true
+        }, ...prev]);
+
+        toast(title, { description: desc, icon: '🔔' });
+        playBell();
+      }
+    };
+
+    const handleKotStatus = (data) => {
+      // Server specific notification
+      if (roleType === 'server' || roleType === 'cashier') {
+        if (data.status === 'ready' || data.status === 'preparing') {
+          const title = `KOT #${data.kot?.kot_number || data.kotId} is ${data.status.toUpperCase()}`;
+          const desc = `Table: ${data.kot?.table_no || 'Takeaway'}`;
+
+          setNotifications(prev => [{
+            id: Date.now(),
+            title,
+            desc,
+            items: data.kot?.items || [],
+            status: data.status,
+            time: new Date(),
+            unread: true
+          }, ...prev]);
+
+          toast.success(title, { description: desc });
+          playBell();
+        }
+      }
+    };
+
+    socket.on('kot:generated', handleNewKot);
+    socket.on('kot:status_changed', handleKotStatus);
+
+    return () => {
+      socket.off('kot:generated', handleNewKot);
+      socket.off('kot:status_changed', handleKotStatus);
+    };
+  }, [socket, roleType]);
+
+  const unreadCount = notifications.filter(n => n.unread).length;
+
+  const markAllRead = () => {
+    setNotifications(prev => prev.map(n => ({ ...n, unread: false })));
+  };
+
+  const clearAll = () => {
+    setNotifications([]);
+    setShowDropdown(false);
+  };
+
+  return (
+    <div className="h-screen bg-slate-100 flex flex-col overflow-hidden">
+      {/* Top Navbar */}
+      <header className="h-16 bg-gradient-to-r from-orange-600 to-orange-700 text-white flex items-center justify-between px-4 lg:px-6 shrink-0 shadow-lg border-b border-white/5 z-20">
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 text-white font-display font-semibold text-xl">
+            {roleType === 'kitchen' && <ChefHat size={28} className="text-white" />}
+            {roleType === 'server' && <Computer size={28} className="text-white" />}
+            {roleType === 'cashier' && <Computer size={28} className="text-white" />}
+            <span className="hidden sm:inline">POS System</span>
+          </div>
+          
+          <div className="h-6 w-px bg-white/30 mx-2 hidden sm:block"></div>
+          
+          <div className="hidden sm:flex items-center gap-2 text-sm font-medium bg-white/15 px-3 py-1.5 rounded-full">
+            {isConnected ? (
+              <><Wifi size={16} className="text-success" /> <span className="text-orange-50">Online</span></>
+            ) : (
+              <><WifiOff size={16} className="text-danger" /> <span className="text-danger animate-pulse">Offline</span></>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-4">
+          {/* Notification Center */}
+          <div className="relative" ref={dropdownRef}>
+            <button 
+              onClick={() => {
+                setShowDropdown(!showDropdown);
+                if (!showDropdown) markAllRead();
+              }}
+              className={`relative p-2 transition-colors rounded-full ${showDropdown ? 'bg-white/30 text-white' : 'text-orange-50 bg-white/15 hover:text-white hover:bg-white/25'}`}
+            >
+              <BellRing size={20} />
+              {unreadCount > 0 && (
+                <span className="absolute top-0 right-0 w-4 h-4 bg-danger text-white text-[10px] font-bold rounded-full border-2 border-orange-700 flex items-center justify-center">
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
+            </button>
+
+            {/* Dropdown Panel */}
+            {showDropdown && (
+              <div
+                className="
+    fixed left-3 right-3 top-[4.25rem]
+    sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96
+    bg-white rounded-2xl shadow-2xl border border-slate-200
+    overflow-hidden z-50 flex flex-col max-h-[80vh]
+  "
+              >
+                <div className="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center shrink-0">
+                  <h3 className="font-bold text-slate-800">Notifications</h3>
+
+                  {notifications.length > 0 && (
+                    <button
+                      onClick={clearAll}
+                      className="text-xs font-semibold text-slate-500 hover:text-danger transition-colors"
+                    >
+                      Clear All
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex-1 overflow-y-auto">
+                  {notifications.length === 0 ? (
+                    <div className="p-8 text-center text-slate-400 flex flex-col items-center">
+                      <BellRing size={32} className="mb-2 opacity-20" />
+                      <p className="text-sm">No new notifications</p>
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-slate-100">
+                      {notifications.map(notif => (
+                        <div
+                          key={notif.id}
+                          className={`p-4 transition-colors ${notif.unread
+                            ? 'bg-primary/5'
+                            : 'bg-white hover:bg-slate-50'
+                            }`}
+                        >
+                          <div className="flex justify-between items-start mb-1">
+                            <h4 className="text-sm font-bold text-slate-800">
+                              {notif.title}
+                            </h4>
+
+                            <span className="text-[10px] text-slate-400 shrink-0 ml-2">
+                              {formatDistanceToNow(notif.time, { addSuffix: true })}
+                            </span>
+                          </div>
+
+                          <p className="text-xs font-semibold text-slate-600 mb-2">
+                            {notif.desc}
+                          </p>
+
+                          {notif.items && notif.items.length > 0 && (
+                            <div className="bg-slate-100 rounded p-2 space-y-1">
+                              {notif.items.map((item, idx) => (
+                                <div key={idx} className="flex justify-between text-xs">
+                                  <span className="text-slate-700 truncate pr-2">
+                                    {item.quantity || item.qty}x{' '}
+                                    {item.item_name || item.name}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center gap-3 pl-4 border-l border-slate-700">
+            <div className="text-right hidden sm:block">
+              <p className="text-sm font-semibold text-white">{user?.fullName}</p>
+              <p className="text-xs text-slate-400 capitalize">{user?.roleName}</p>
+            </div>
+            <div className='sm:hidden flex flex-col  '>
+              <h5 className="text-xs capitalize font-semibold text-white">{user?.fullName}</h5>
+              <span className="text-[10px] capitalize text-slate-400 ">{user?.roleName}</span>
+            </div>
+            <button 
+              onClick={logout}
+              className="p-2 text-orange-50 hover:text-white hover:bg-white/20 rounded-lg transition-colors cursor-pointer"
+              title="Logout"
+            >
+              <LogOut size={20} />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content Area (Scrollable) */}
+      <main className="flex-1 overflow-auto bg-slate-100 relative">
+        <Outlet />
+      </main>
+    </div>
+  );
+}
