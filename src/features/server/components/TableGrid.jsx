@@ -1,9 +1,11 @@
 import { memo, useMemo, useState } from 'react';
-import { CalendarDays, Clock, Fan, Layers, Leaf, LayoutGrid, Lock, Search, Snowflake, Users } from 'lucide-react';
+import { CalendarDays, Clock, Fan, Leaf, LayoutGrid, Lock, Search, Snowflake, Users } from 'lucide-react';
 import { useNow } from '../../../shared/hooks/useNow';
 import { useServerStore } from '../store';
-import { formatClock, STATUS, STATUS_ORDER } from '../tableStatus';
+import { formatClock, STATUS } from '../tableStatus';
+import { motion } from 'motion/react';
 import TableArt from './TableArt';
+import StatusStrip from './StatusStrip';
 
 const ZONE_ICONS = {
   'AC Hall': { Icon: Snowflake, color: 'text-sky-500' },
@@ -38,11 +40,16 @@ const TableCard = memo(function TableCard({ row, userId, onSelect }) {
   const late = showTimer && mins >= LATE_MIN;
 
   return (
-    <button
+    <motion.button
+      layout
+      initial={{ opacity: 0, scale: 0.85 }}
+      animate={{ opacity: 1, scale: 1 }}
+      whileHover={{ y: -5 }}
+      whileTap={{ scale: 0.93 }}
       type="button"
       disabled={!table.is_active || locked}
       onClick={() => onSelect(table)}
-      className={`relative flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border px-3 pb-2.5 pt-2.5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 ${s.card} ${late ? 'ring-2 ring-red-400' : ''}`}
+      className={`relative flex cursor-pointer flex-col items-center gap-1 rounded-2xl border px-2 py-1.5 [&>.relative]:h-[72px] shadow-sm transition-shadow hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50 ${s.card} ${late ? 'ring-2 ring-red-400' : ''}`}
     >
       {key === 'ready' && (
         <span
@@ -57,7 +64,7 @@ const TableCard = memo(function TableCard({ row, userId, onSelect }) {
       )}
       <TableArt seats={table.capacity} art={s.art} round={table.floor === 'Garden'}>
         <span className="text-xl font-extrabold leading-none">{table.table_no}</span>
-        <span className="mt-1 flex items-center gap-0.5 text-[11px] font-bold leading-none text-slate-500"><Users size={11} />{table.capacity}</span>
+        <span className="mt-1 flex items-center gap-0.5 text-xs font-bold leading-none text-slate-500"><Users size={12} />{table.capacity}</span>
       </TableArt>
 
       {key === 'free' || key === 'ready' ? (
@@ -68,13 +75,18 @@ const TableCard = memo(function TableCard({ row, userId, onSelect }) {
         <div className="flex flex-col items-center gap-0.5">
           <span className={`flex items-center gap-1 text-[13px] font-bold ${s.text}`}><s.Icon size={14} />{s.label}</span>
           {showTimer ? (
-            <span className="flex items-center gap-1 text-[13px] font-bold"><Clock size={13} className="text-slate-500" /><Elapsed since={order.created_at} /></span>
+            <span className="flex flex-wrap items-center justify-center gap-x-2">
+              <span className="flex items-center gap-1 text-[13px] font-bold"><Clock size={13} className="text-slate-500" /><Elapsed since={order.created_at} /></span>
+              {Number(order.grand_total || order.total_amount) > 0 && (
+                <span className="text-sm font-extrabold tabular-nums text-slate-900">₹{Number(order.grand_total || order.total_amount).toLocaleString('en-IN')}</span>
+              )}
+            </span>
           ) : key === 'reserved' && reservedTime(table) ? (
             <span className="flex items-center gap-1 text-[13px] font-bold text-slate-700"><CalendarDays size={13} className="text-slate-500" />{reservedTime(table)}</span>
           ) : null}
         </div>
       )}
-    </button>
+    </motion.button>
   );
 });
 
@@ -103,72 +115,66 @@ function ListRow({ row, userId, onSelect }) {
   );
 }
 
-export default function TableGrid({ rows, userId, onSelect }) {
+export default function TableGrid({ rows, userId, onSelect, toolbar }) {
   const tableView = useServerStore((s) => s.tableView);
   const [zone, setZone] = useState('All');
   const [query, setQuery] = useState('');
+  const [status, setStatus] = useState('all');
 
-  const zones = useMemo(() => [...new Set(rows.map((r) => r.table.floor).filter(Boolean))], [rows]);
-  const inZone = useMemo(() => rows.filter((r) => zone === 'All' || r.table.floor === zone), [rows, zone]);
+  const columns = useMemo(() => [...new Set(rows.map((r) => r.table.floor || 'Other'))], [rows]);
+  const phoneZone = zone === 'All' ? columns[0] : zone;
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return q ? inZone.filter((r) => r.table.table_no.toLowerCase().includes(q)) : inZone;
-  }, [inZone, query]);
+    const byStatus = status === 'all' ? rows : rows.filter((r) => r.key === status);
+    return q ? byStatus.filter((r) => r.table.table_no.toLowerCase().includes(q)) : byStatus;
+  }, [rows, query, status]);
+  const inColumn = (list, z) => list.filter((r) => (r.table.floor || 'Other') === z);
 
   return (
     <>
-      <div className="flex shrink-0 flex-wrap items-center gap-3 px-6 pt-4">
-        <button
-          type="button"
-          onClick={() => setZone('All')}
-          className={`flex cursor-pointer items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-bold shadow-sm transition-colors ${zone === 'All' ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'}`}
-        >
-          <Layers size={16} /> All ({rows.length})
-        </button>
-        {zones.map((z) => {
-          const { Icon, color } = ZONE_ICONS[z] || { Icon: LayoutGrid, color: 'text-slate-500' };
-          const active = zone === z;
-          return (
-            <button
-              key={z}
-              type="button"
-              onClick={() => setZone(z)}
-              className={`flex cursor-pointer items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-bold shadow-sm transition-colors ${active ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'}`}
-            >
-              <Icon size={16} className={active ? '' : color} /> {z} ({rows.filter((r) => r.table.floor === z).length})
-            </button>
-          );
-        })}
-        <label className="ml-auto flex w-full items-center rounded-full border border-slate-200 bg-white px-4 py-2.5 shadow-sm focus-within:border-orange-400 sm:w-64">
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search table (e.g., A1)"
-            className="min-w-0 flex-1 bg-transparent text-sm font-medium text-slate-800 outline-none placeholder:text-slate-400"
-          />
-          <Search size={16} className="text-slate-400" />
+      <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 pt-3 sm:px-6">
+        {toolbar}
+        <div className="min-w-0 flex-1"><StatusStrip rows={rows} value={status} onChange={setStatus} /></div>
+        <label className="flex h-12 w-full items-center rounded-full border border-slate-200 bg-white px-4 shadow-sm focus-within:border-orange-400 sm:w-48">
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search table" className="min-w-0 flex-1 bg-transparent text-base font-medium text-slate-800 outline-none placeholder:text-slate-400" />
+          <Search size={18} className="text-slate-400" />
         </label>
       </div>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-1 px-6 pb-1 pt-4 text-[13px] font-semibold text-slate-700">
-        {STATUS_ORDER.map((k) => (
-          <span key={k} className="flex items-center gap-1.5">
-            <span className={`h-3 w-3 rounded-full ${STATUS[k].dot}`} />
-            {STATUS[k].label} ({inZone.filter((r) => r.key === k).length})
-          </span>
-        ))}
-      </div>
+      {tableView === 'grid' && (
+        <div className="flex shrink-0 gap-2 overflow-x-auto px-4 pt-2 md:hidden">
+          {columns.map((z) => (
+            <button key={z} type="button" onClick={() => setZone(z)} className={`h-12 shrink-0 rounded-full border px-4 text-sm font-bold ${phoneZone === z ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700'}`}>
+              {z} ({inColumn(visible, z).length})
+            </button>
+          ))}
+        </div>
+      )}
 
-      <div className="flex-1 overflow-y-auto px-6 pb-6 pt-3">
-        {visible.length === 0 ? (
-          <p className="py-16 text-center text-slate-400">No tables found.</p>
-        ) : tableView === 'grid' ? (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3">
-            {visible.map((row) => <TableCard key={row.table.id} row={row} userId={userId} onSelect={onSelect} />)}
+      <div className={`min-h-0 flex-1 px-4 pb-2 pt-2 sm:px-6 ${tableView === 'grid' ? 'flex flex-col overflow-y-auto md:overflow-x-auto md:overflow-y-hidden' : 'overflow-y-auto'}`}>
+        {tableView === 'grid' ? (
+          <div className="md:grid md:min-h-0 md:flex-1 md:auto-cols-[minmax(14rem,1fr)] md:grid-flow-col md:grid-rows-[minmax(0,1fr)] md:gap-4">
+            {columns.map((z) => {
+              const { Icon, color } = ZONE_ICONS[z] || { Icon: LayoutGrid, color: 'text-slate-500' };
+              const list = inColumn(visible, z);
+              return (
+                <section key={z} className={`min-h-0 flex-col md:flex ${phoneZone === z ? 'flex' : 'hidden'}`}>
+                  <h3 className="hidden shrink-0 items-center gap-2 border-b border-slate-200 pb-1 text-sm font-bold text-slate-700 md:flex">
+                    <Icon size={16} className={color} />{z} ({list.length})
+                  </h3>
+                  <div className="grid min-h-0 flex-1 grid-cols-2 content-start gap-2 pt-2 md:overflow-y-auto">
+                    {list.map((row) => <TableCard key={row.table.id} row={row} userId={userId} onSelect={onSelect} />)}
+                    {list.length === 0 && <p className="col-span-2 py-8 text-center text-sm text-slate-400">No tables found.</p>}
+                  </div>
+                </section>
+              );
+            })}
           </div>
+        ) : visible.length === 0 ? (
+          <p className="py-16 text-center text-slate-400">No tables found.</p>
         ) : (
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="grid grid-cols-[1.2fr_1fr_.8fr_1.2fr_1fr_1fr] gap-3 border-b border-slate-100 bg-slate-50 px-5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <div className="grid grid-cols-[1.2fr_1fr_.8fr_1.2fr_1fr_1fr] gap-3 border-b border-slate-100 bg-slate-50 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-slate-500">
               <span>Table</span><span>Zone</span><span>Seats</span><span>Status</span><span>Time</span><span className="text-right">Amount</span>
             </div>
             {visible.map((row) => <ListRow key={row.table.id} row={row} userId={userId} onSelect={onSelect} />)}

@@ -27,7 +27,7 @@ function Tile({ label, Icon, primary, hint, badge, active, disabled, onClick }) 
       onClick={onClick}
       disabled={disabled}
       title={hint ? `${label} (${hint})` : label}
-      className={`relative flex h-[58px] min-w-[4.6rem] shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border px-2 transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none ${look}`}
+      className={`relative flex h-[58px] min-w-[4.6rem] shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border px-2 transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none enabled:hover:-translate-y-1.5 enabled:hover:shadow-lg ${look}`}
     >
       <Icon size={20} strokeWidth={2.2} />
       <span className="text-[11px] font-bold leading-none">{label}</span>

@@ -13,6 +13,21 @@ const ITEM_STATUS_CONFIG = {
 };
 export const getItemStatusConfig = (status) => ITEM_STATUS_CONFIG[status] || ITEM_STATUS_CONFIG.pending;
 
+/** Ticket age: amber from 15 min, red from 30 min. */
+export const WARN_MIN = 15;
+export const LATE_MIN = 30;
+export const ageTone = (mins) => (mins >= LATE_MIN ? 'late' : mins >= WARN_MIN ? 'warn' : 'ok');
+
+/** 07:42, or 1:02:09 once a ticket is over an hour old. */
+export function formatAge(ms) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const sec = total % 60;
+  const two = (n) => String(n).padStart(2, '0');
+  return h > 0 ? `${h}:${two(m)}:${two(sec)}` : `${two(m)}:${two(sec)}`;
+}
+
 export const getUrgencyClass = (createdAt, now) => {
   const minutes = (now - new Date(createdAt).getTime()) / 60000;
   if (minutes > 20) return 'border-danger bg-danger/5 shadow-danger/20';
@@ -43,7 +58,7 @@ export const groupKotsByStatus = (kots) => ({
 });
 
 export const COLUMNS = [
-  { status: 'pending', title: 'New Orders', empty: 'No new orders', dot: 'bg-danger' },
-  { status: 'preparing', title: 'Preparing', empty: 'No orders in prep', dot: 'bg-amber-400 animate-pulse' },
-  { status: 'ready', title: 'Ready to Serve', empty: 'No orders ready', dot: 'bg-success' },
+  { status: 'pending', title: 'New Orders', empty: 'No new orders', dot: 'bg-red-500', accent: 'border-t-red-500', count: 'bg-red-500 text-white' },
+  { status: 'preparing', title: 'Preparing', empty: 'Nothing in prep', dot: 'bg-amber-400 animate-pulse', accent: 'border-t-amber-400', count: 'bg-amber-400 text-slate-900' },
+  { status: 'ready', title: 'Ready to Serve', empty: 'Nothing waiting for pickup', dot: 'bg-emerald-500', accent: 'border-t-emerald-500', count: 'bg-emerald-500 text-white' },
 ];

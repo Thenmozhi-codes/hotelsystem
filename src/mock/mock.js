@@ -97,7 +97,7 @@ export function handle(method, url, body, params) {
     targets.forEach((x) => { x.status = body.status; });
     if (b === 'items' && k.items.every((i) => i.status === body.status)) k.status = body.status;
     const o = find(orders, k.order_id);
-    k.items.forEach((ki) => { const i = find(o.items, ki.order_item_id); if (i && ki.status !== 'pending') i.status = ki.status; });
+    k.items.forEach((ki) => { const i = find(o.items, ki.order_item_id); if (i) i.status = ki.status === 'pending' ? 'ordered' : ki.status; });
     return k;
   }
 
@@ -169,3 +169,11 @@ tables.length = 0;
   if (kind === 'bill') o.status = 'billing';
 });
 [6, 15].forEach((x) => { find(tables, x).status = 'reserved'; });
+
+// Demo kitchen tickets
+orders.slice(0, 3).forEach((o, i) => {
+  o.items.forEach((it, n) => { it.special_instructions = n === 0 ? ['Extra Spicy, No Onion', '', 'Less Spicy'][i] : null; });
+  const k = handle('post', '/kots', { order_id: o.id });
+  k.created_at = o.created_at;
+  if (i === 2) handle('put', `/kots/${k.id}/status`, { status: 'preparing' });
+});

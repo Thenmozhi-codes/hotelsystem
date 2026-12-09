@@ -1,8 +1,8 @@
 import { Minus, Plus } from 'lucide-react';
 
 const SIZES = {
-  sm: { box: 'h-8', btn: 'w-8', icon: 14, text: 'w-8 text-sm' },
-  md: { box: 'h-10', btn: 'w-10', icon: 16, text: 'w-10 text-base' },
+  sm: { box: 'h-11', btn: 'w-10', icon: 18, text: 'w-9 text-base' },
+  md: { box: 'h-12', btn: 'w-12', icon: 20, text: 'w-11 text-lg' },
 };
 
 /** − qty + control with touch-sized buttons. */

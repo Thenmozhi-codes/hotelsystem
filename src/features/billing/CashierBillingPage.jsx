@@ -38,7 +38,7 @@ export default function CashierBillingPage() {
   const selected = orders.find((o) => o.id === selectedId) ?? null;
 
   return (
-    <div className="h-[calc(100vh-8rem)] min-h-[600px] flex flex-col md:flex-row overflow-hidden gap-6">
+    <div className="h-full min-h-[520px] flex flex-col md:flex-row overflow-hidden gap-4 lg:gap-6">
       <ActiveOrderList orders={orders} tableById={tableById} userId={user?.id} selectedId={selected?.id ?? null} onSelect={setSelectedId} />
 
       <div className="flex-1 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden relative">

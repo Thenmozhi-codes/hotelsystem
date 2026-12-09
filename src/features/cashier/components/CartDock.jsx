@@ -13,7 +13,7 @@ export function CartBar({ onOpen }) {
     <button
       type="button"
       onClick={onOpen}
-      className="flex w-full shrink-0 cursor-pointer items-center justify-between gap-3 bg-gradient-to-r from-slate-900 to-slate-950 px-5 py-4 text-left text-white shadow-[0_-8px_24px_-8px_rgb(60_40_20/0.4)] lg:hidden"
+      className="flex w-full shrink-0 cursor-pointer items-center justify-between gap-3 bg-gradient-to-r from-slate-900 to-slate-950 px-5 py-4 text-left text-white shadow-[0_-8px_24px_-8px_rgb(60_40_20/0.4)] min-[720px]:hidden"
     >
       <span className="flex items-center gap-3">
         <span className="relative">
@@ -37,10 +37,10 @@ export function CartSheet({ open, onOpenChange, children }) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-sm lg:hidden" />
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-sm min-[720px]:hidden" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed inset-x-0 bottom-0 z-50 flex h-[85dvh] flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl outline-none lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-50 flex h-[85dvh] flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl outline-none min-[720px]:hidden"
         >
           <Dialog.Title className="sr-only">Cart</Dialog.Title>
           <motion.div

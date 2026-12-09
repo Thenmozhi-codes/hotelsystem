@@ -7,7 +7,7 @@ const MODES = [
   { id: 'takeaway', label: 'Takeaway', Icon: ShoppingBag },
 ];
 
-/** Centered Dine-In / Takeaway pill, with the grid / list switch on the right (dine-in only). */
+/** Dine-In / Takeaway pill with the grid / list switch beside it (dine-in only). */
 export default function ModeToggle() {
   const mode = useServerStore((s) => s.mode);
   const setMode = useServerStore((s) => s.setMode);
@@ -15,8 +15,7 @@ export default function ModeToggle() {
   const setTableView = useServerStore((s) => s.setTableView);
 
   return (
-    <div className="grid grid-cols-[1fr_auto_1fr] items-center">
-      <span />
+    <div className="flex flex-wrap items-center gap-2">
       <div className="relative inline-flex rounded-full border border-slate-200 bg-white p-1 shadow-sm">
         {MODES.map(({ id, label, Icon }) => {
           const active = mode === id;
@@ -25,7 +24,7 @@ export default function ModeToggle() {
               key={id}
               type="button"
               onClick={() => setMode(id)}
-              className={`relative z-10 flex w-36 cursor-pointer items-center justify-center gap-2 rounded-full py-2.5 text-sm font-bold transition-colors sm:w-44 ${
+              className={`relative z-10 flex w-32 cursor-pointer items-center justify-center gap-2 rounded-full h-12 text-base font-bold transition-colors ${
                 active ? 'text-white' : 'text-slate-700 hover:text-slate-900'
               }`}
             >
@@ -42,7 +41,7 @@ export default function ModeToggle() {
         })}
       </div>
 
-      <div className="flex justify-end">
+      <div>
         {mode === 'dinein' && (
           <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
             {[['grid', LayoutGrid, 'Grid view'], ['list', List, 'List view']].map(([id, Icon, title]) => (
@@ -51,11 +50,11 @@ export default function ModeToggle() {
                 type="button"
                 title={title}
                 onClick={() => setTableView(id)}
-                className={`cursor-pointer rounded-lg p-2 transition-colors ${
+                className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg transition-colors ${
                   tableView === id ? 'bg-orange-500 text-white shadow' : 'text-slate-500 hover:text-slate-900'
                 }`}
               >
-                <Icon size={18} />
+                <Icon size={20} />
               </button>
             ))}
           </div>

@@ -1,29 +1,24 @@
+import { ChefHat } from 'lucide-react';
 import KotCard from './KotCard';
 
-export default function KotColumn({ column, kots, now, onItemStatus, onKotStatus }) {
+export default function KotColumn({ column, kots, ...rest }) {
+  const oldestFirst = [...kots].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
   return (
-    <div className="bg-slate-200/50 rounded-2xl p-4 flex flex-col border border-slate-300/50 min-h-[400px] md:min-h-0 shrink-0">
-      <div className="flex justify-between items-center mb-4">
-        <h2 className="text-lg font-bold text-slate-700 flex items-center gap-2">
-          <span className={`w-3 h-3 rounded-full ${column.dot}`} /> {column.title}
-        </h2>
-        <span className="bg-white text-slate-700 font-bold px-3 py-1 rounded-full shadow-sm">{kots.length}</span>
-      </div>
-      <div className="flex-1 overflow-y-auto space-y-4 pr-1 pb-4">
-        {kots.map((kot) => (
-          <KotCard
-            key={kot.id}
-            kot={kot}
-            columnStatus={column.status}
-            now={now}
-            onItemStatus={onItemStatus}
-            onKotStatus={onKotStatus}
-          />
-        ))}
+    <section className={`flex min-h-0 flex-col rounded-3xl border-t-4 bg-white/5 p-3 ${column.accent}`}>
+      <h2 className="mb-3 flex shrink-0 items-center gap-2.5 px-1 text-xl font-extrabold text-white">
+        <span className={`h-3.5 w-3.5 rounded-full ${column.dot}`} />
+        {column.title}
+        <span className={`ml-auto flex h-8 min-w-8 items-center justify-center rounded-full px-2.5 text-base font-extrabold tabular-nums ${column.count}`}>{kots.length}</span>
+      </h2>
+      <div className="flex flex-1 flex-col gap-3 overflow-y-auto pr-0.5">
+        {oldestFirst.map((kot) => <KotCard key={kot.id} kot={kot} columnStatus={column.status} {...rest} />)}
         {kots.length === 0 && (
-          <div className="h-full flex items-center justify-center text-slate-400 font-medium">{column.empty}</div>
+          <div className="flex flex-1 flex-col items-center justify-center gap-2 py-12 text-slate-400">
+            <ChefHat size={44} className="opacity-40" />
+            <p className="text-base font-semibold">{column.empty}</p>
+          </div>
         )}
       </div>
-    </div>
+    </section>
   );
 }

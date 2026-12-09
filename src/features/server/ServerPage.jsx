@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { MotionConfig } from 'motion/react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '../../contexts/AuthContext';
@@ -12,9 +13,12 @@ import CartPanel from './components/CartPanel';
 import ConfirmDeleteModal from './components/ConfirmDeleteModal';
 import MenuPanel from './components/MenuPanel';
 import PriceEditModal from './components/PriceEditModal';
+import TableDrawer from './components/TableDrawer';
+import { statusOf } from './tableStatus';
 import TableManagement from './components/TableManagement';
 import ActiveOrdersModal from './components/ActiveOrdersModal';
 import CommandPalette from '../pos/components/CommandPalette';
+import { useFitViewport } from '../cashier/kiosk';
 import { useServerStore } from './store';
 
 const Spinner = () => (
@@ -42,9 +46,12 @@ export default function ServerPage() {
   const activeOrdersQ = useActiveOrders();
   const orderQ = useOrder(activeOrderId);
   const placeOrder = usePlaceOrder();
+  const fitRef = useFitViewport(); // keeps the order screen inside the browser window
 
   const lockTable = useTableLock(selectedTableId);
   useStockoutToast();
+
+  const [drawerId, setDrawerId] = useState(null);
 
   // Leaving the page must not leave a half-open order behind (the table lock is released by useTableLock).
   useEffect(() => () => reset(), [reset]);
@@ -68,6 +75,14 @@ export default function ServerPage() {
     },
     [user?.id, lockTable, openTable]
   );
+
+  const rowOf = (table) => {
+    const order = (activeOrdersQ.data ?? []).find((o) => o.table_id === table.id);
+    return { table, order, key: statusOf(table, order) };
+  };
+  // Free tables go straight to a new order; every other state opens the drawer first.
+  const handleFloorTap = (table) => (rowOf(table).key === 'free' ? handleTableClick(table) : setDrawerId(table.id));
+  const drawerTable = tables.find((t) => t.id === drawerId);
 
   /** From the Open Orders panel: jump into a running order (table or takeaway). */
   const handleOpenOrder = (order) => {
@@ -125,20 +140,31 @@ export default function ServerPage() {
   const orderReady = !activeOrderId || orderQ.isSuccess;
 
   return (
-    <div className="h-full flex overflow-hidden">
+    <MotionConfig reducedMotion="user">
+    <div className="relative h-full flex overflow-hidden">
       {view === 'tables' && (
         <TableManagement
           tables={tables}
           userId={user?.id}
-          onSelect={handleTableClick}
+          onSelect={handleFloorTap}
           takeawayOrders={takeawayOrders}
           onNewTakeaway={() => openTakeaway()}
           onOpenTakeaway={openTakeaway}
         />
       )}
 
+      {view === 'tables' && mode === 'dinein' && drawerTable && (
+        <TableDrawer
+          key={drawerTable.id}
+          row={rowOf(drawerTable)}
+          userId={user?.id}
+          onClose={() => setDrawerId(null)}
+          onAddItems={(table) => { setDrawerId(null); handleTableClick(table); }}
+        />
+      )}
+
       {view === 'order' && (
-        <div className="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+        <div ref={fitRef} className="flex-1 flex overflow-hidden relative">
           <MenuPanel
             menu={menuQ.data}
             categories={categoriesQ.data}
@@ -174,5 +200,6 @@ export default function ServerPage() {
       <PriceEditModal orderId={activeOrderId} />
       <ConfirmDeleteModal orderId={activeOrderId} />
     </div>
+    </MotionConfig>
   );
 }

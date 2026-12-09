@@ -17,6 +17,21 @@
   --color-success: #2a7f4f;
   --color-warning: #d97706;
 
+  /* Table / order status: use these on EVERY screen so a colour always means the same thing */
+  --color-st-free: #16a34a;
+  --color-st-occupied: #dc2626;
+  --color-st-reserved: #ca8a04;
+  --color-st-service: #2563eb;
+  --color-st-ready: #9333ea;
+
+  /* Radius scale: cards 16px, controls 12px */
+  --radius-card: 1rem;
+  --radius-control: 0.75rem;
+
+  /* Kiosk text floor: nothing smaller than 13px reads well at arm's length */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.2rem;
+
   /* Warm neutrals (replace Tailwind's cool slate) */
   --color-slate-50: #fff6ec;
   --color-slate-100: #fdeee0;
@@ -100,6 +115,17 @@
     background-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
   }
 
+  /* Kiosk behaviour: no double-tap zoom, no blue tap flash, no accidental text selection or pull-to-refresh */
+  html, body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+  button, a, [role="button"], select, label, summary { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  input, textarea, select, [contenteditable], #receipt-print, #invoice-print { -webkit-user-select: text; user-select: text; }
+
+  /* Fingers, not mouse: every control gets at least a 44px tap area on touch screens */
+  @media (pointer: coarse) {
+    button, select, input:not([type="checkbox"]):not([type="radio"]), textarea { min-height: 44px; }
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
@@ -135,3 +161,11 @@
 
 h1, h2 { font-weight: 800; letter-spacing: -0.02em; }
 
+
+/* Print: only the receipt slip, 80 mm wide */
+@media print {
+  body * { visibility: hidden; }
+  #receipt-print, #receipt-print *, #invoice-print, #invoice-print * { visibility: visible; }
+  #receipt-print, #invoice-print { position: absolute; left: 0; top: 0; box-shadow: none !important; }
+  @page { margin: 4mm; }
+}

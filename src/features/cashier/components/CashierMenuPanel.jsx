@@ -1,131 +1,447 @@
-import { useMemo } from 'react';
-import { motion } from 'motion/react';
-import { ArrowLeft, Command, Search } from 'lucide-react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, PackageX, Search, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import Badge from '../../../shared/ui/Badge';
-import { useCartStore } from '../../cart/store';
+import { selectCartCount, selectQuantityOf, useCartStore } from '../../cart/store';
 import { useToggleStockout } from '../../menu/hooks';
-import { filterMenu } from '../../menu/utils';
-import MenuItemCard from '../../pos/components/MenuItemCard';
-import { quickAddTarget } from '../../pos/utils';
+import { filterMenu, getUnitPrice } from '../../menu/utils';
+import FoodTypeMark from '../../pos/components/FoodTypeMark';
+import { formatPriceShort, quickAddTarget, rankMenuMatches } from '../../pos/utils';
+import { clamp, fitRows, pageCount, useElementSize, useTapToConfirm } from '../kiosk';
 import { useCashierStore } from '../store';
 import { confirmStockToggle } from './confirmStockToggle';
 
 export const MENU_SEARCH_ID = 'pos-menu-search';
 
-export default function CashierMenuPanel({ menu, categories, selectedTable, onBack, onOpenPalette }) {
-  const mode = useCashierStore((s) => s.mode);
-  const activeCategory = useCashierStore((s) => s.activeCategory);
-  const searchQuery = useCashierStore((s) => s.searchQuery);
-  const setActiveCategory = useCashierStore((s) => s.setActiveCategory);
-  const setSearchQuery = useCashierStore((s) => s.setSearchQuery);
-  const toggleStock = useToggleStockout();
+// Kiosk grid: tiles are never smaller than this, and the grid picks the columns/rows that fit the screen.
+const TILE_MIN_W = 160;
+const TILE_MIN_H = 104;
+const GAP = 8;
 
-  const filtered = useMemo(() => filterMenu(menu, activeCategory, searchQuery), [menu, activeCategory, searchQuery]);
+// Left category rail
+const CAT_H = 60;
+const CAT_GAP = 6;
+const CAT_PAGER_H = 52;
+
+/** "3*12" = 3 of item 12. Everything after the * is the search text. */
+const parseSearch = (text) => {
+  const m = text.match(/^\s*(\d{1,2})\s*\*\s*(.*)$/);
+  return m ? { qty: Math.max(1, parseInt(m[1], 10)), term: m[2] } : { qty: 1, term: text };
+};
+
+// ───────────── Navbar button ─────────────
+
+const NAV_TONES = {
+  dark: 'bg-slate-900 text-white hover:bg-slate-800',
+  light: 'bg-slate-100 text-slate-700 hover:bg-slate-200',
+  dangerSoft: 'border-2 border-danger/50 bg-white text-danger hover:bg-danger/10',
+  primary: 'bg-primary text-white hover:bg-primary-hover',
+  success: 'bg-success text-white hover:brightness-110',
+  danger: 'bg-danger text-white hover:brightness-110',
+  warning: 'bg-warning text-white hover:brightness-110',
+};
+
+function NavButton({ label, Icon, tone = 'light', onClick, disabled, active, title }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      title={title ?? label}
+      aria-pressed={active}
+      className={`flex h-12 min-w-0 cursor-pointer select-none items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-bold shadow-xs transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${
+        active ? 'bg-danger text-white ring-4 ring-danger/30' : NAV_TONES[tone]
+      }`}
+    >
+      <Icon size={20} className="shrink-0" />
+      <span className="truncate">{label}</span>
+    </button>
+  );
+}
+
+// ───────────── Menu tile (one button) ─────────────
+
+const MenuTile = memo(function MenuTile({ item, mode, active, stockMode, onPick }) {
+  const qty = useCartStore(selectQuantityOf(item.id));
+  const available = !!item.is_available;
+
+  let tone = 'border-slate-200 bg-white hover:border-primary/60';
+  if (qty > 0) tone = 'border-primary bg-primary/10';
+  if (!available) tone = 'border-slate-200 bg-slate-100 opacity-60';
+  if (stockMode) tone = `border-dashed border-danger/70 ${available ? 'bg-white' : 'bg-slate-100'}`;
+
+  return (
+    <button
+      type="button"
+      onClick={() => onPick(item)}
+      disabled={!stockMode && !available}
+      className={`relative flex min-h-0 min-w-0 cursor-pointer select-none flex-col justify-between overflow-hidden rounded-xl border-2 p-2 text-left shadow-xs transition active:scale-95 disabled:cursor-not-allowed ${tone} ${
+        active ? 'z-10 scale-[1.03] ring-4 ring-primary/40' : ''
+      }`}
+    >
+      <div className="flex shrink-0 items-center gap-1.5">
+        <FoodTypeMark type={item.food_type} size={14} />
+        {item.item_code && <span className="truncate font-mono text-xs font-semibold text-slate-400">{item.item_code}</span>}
+        {qty > 0 && (
+          <span className="ml-auto flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold text-white">×{qty}</span>
+        )}
+      </div>
+      <p className="min-h-0 flex-1 overflow-hidden py-0.5 text-base font-bold leading-tight text-slate-900 line-clamp-3">{item.item_name}</p>
+      <div className="flex shrink-0 items-center justify-between gap-1">
+        <span className="text-base font-extrabold text-primary">{formatPriceShort(getUnitPrice(item, mode))}</span>
+        {!available && <span className="rounded bg-danger px-1.5 py-0.5 text-xs font-bold text-white">OUT</span>}
+        {stockMode && available && <PackageX size={14} className="text-danger" />}
+      </div>
+    </button>
+  );
+});
+
+// ───────────── Category rail (left) ─────────────
+
+function CategoryRail({ categories, menu, activeCategory, onSelect }) {
+  const [ref, { height }] = useElementSize();
+  const [page, setPage] = useState(0);
+
   const counts = useMemo(() => {
     const byCategory = new Map();
     for (const item of menu) byCategory.set(item.category_id, (byCategory.get(item.category_id) ?? 0) + 1);
     return byCategory;
   }, [menu]);
 
-  // stable reference so memoized cards don't re-render when the page does
-  const onToggleStock = useMemo(
-    () => (item) => confirmStockToggle(item, (id) => toggleStock.mutate(id)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [toggleStock.mutate]
-  );
-
-  // Enter adds an exact item code (or the only match); Esc clears the box.
-  const handleSearchKeyDown = (event) => {
-    if (event.key === 'Escape') {
-      setSearchQuery('');
-      event.currentTarget.blur();
-    } else if (event.key === 'Enter') {
-      const target = quickAddTarget(menu, searchQuery);
-      if (!target) return;
-      if (!target.is_available) {
-        toast.error(`${target.item_name} is out of stock`);
-        return;
-      }
-      useCartStore.getState().addItem(target, mode);
-      setSearchQuery('');
-    }
-  };
+  const { perPage, fitsAll } = fitRows({ total: categories.length, height, rowHeight: CAT_H, gap: CAT_GAP, pagerHeight: CAT_PAGER_H });
+  const pages = pageCount(categories.length, perPage);
+  const current = clamp(page, 0, pages - 1);
+  const visible = categories.slice(current * perPage, (current + 1) * perPage);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-slate-50">
-      <div className="flex shrink-0 items-center gap-3 border-b border-slate-200 bg-white p-3 sm:p-4">
-        <button
-          type="button"
-          onClick={onBack}
-          className="flex shrink-0 cursor-pointer items-center gap-2 rounded-xl bg-slate-100 p-2.5 font-medium text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-900 sm:px-4"
-        >
-          <ArrowLeft size={20} /> <span className="hidden sm:inline">Back</span>
-        </button>
-
-        <div className="relative max-w-md flex-1">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-          <input
-            id={MENU_SEARCH_ID}
-            type="search"
-            placeholder="Search or type item code…"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onKeyDown={handleSearchKeyDown}
-            className="w-full rounded-xl border border-transparent bg-slate-100 py-2.5 pl-10 pr-10 text-sm outline-none transition focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/20"
-          />
-          <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] font-semibold text-slate-400 lg:block">/</kbd>
-        </div>
-
-        <button
-          type="button"
-          onClick={onOpenPalette}
-          title="Quick add (Ctrl+K)"
-          className="hidden shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-600 shadow-xs transition-colors hover:bg-slate-50 sm:flex"
-        >
-          <Command size={15} /> Quick add <kbd className="hidden rounded border border-slate-200 bg-slate-50 px-1.5 text-[11px] text-slate-400 lg:inline">Ctrl K</kbd>
-        </button>
-
-        <div className="ml-auto shrink-0">
-          {mode === 'dinein' && selectedTable && <Badge tone="primary" className="px-3 py-1.5 text-sm">Table {selectedTable.table_no}</Badge>}
-          {mode === 'takeaway' && <Badge tone="success" className="px-3 py-1.5 text-sm">Takeaway</Badge>}
-        </div>
-      </div>
-
-      <div className="no-scrollbar flex shrink-0 gap-2 overflow-x-auto border-b border-slate-200 bg-white px-3 py-3 sm:px-4">
-        {categories.map((cat) => {
+    <nav ref={ref} className="flex w-28 shrink-0 flex-col gap-1.5 overflow-hidden border-r border-slate-200 bg-white p-2 xl:w-36">
+      {height > 0 &&
+        visible.map((cat) => {
           const active = activeCategory === cat.id;
           const count = cat.id === 'all' ? menu.length : counts.get(cat.id) ?? 0;
           return (
             <button
               key={cat.id}
               type="button"
-              onClick={() => setActiveCategory(cat.id)}
-              className={`relative flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors ${
-                active ? 'text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              onClick={() => onSelect(cat.id)}
+              style={{ height: CAT_H }}
+              className={`flex shrink-0 cursor-pointer flex-col items-center justify-center rounded-xl px-1 text-center transition active:scale-95 ${
+                active ? 'bg-slate-900 text-white shadow-md' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
-              {active && (
-                <motion.span
-                  layoutId="menu-category-pill"
-                  className="absolute inset-0 rounded-xl bg-slate-900 shadow-md"
-                  transition={{ type: 'spring', stiffness: 500, damping: 38 }}
-                />
-              )}
-              <span className="relative">{cat.name}</span>
-              <span className={`relative rounded-full px-1.5 text-[11px] ${active ? 'bg-white/20 text-white' : 'bg-white text-slate-500'}`}>{count}</span>
+              <span className="line-clamp-2 text-sm font-bold leading-tight">{cat.name}</span>
+              <span className={`text-xs font-semibold ${active ? 'text-white/70' : 'text-slate-400'}`}>{count}</span>
             </button>
           );
         })}
+
+      {!fitsAll && (
+        <div className="mt-auto flex shrink-0 gap-1.5" style={{ height: CAT_PAGER_H - CAT_GAP }}>
+          <button
+            type="button"
+            aria-label="Previous categories"
+            disabled={current === 0}
+            onClick={() => setPage(current - 1)}
+            className="flex h-11 flex-1 cursor-pointer items-center justify-center rounded-xl bg-slate-900 text-white transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
+          >
+            <ChevronUp size={20} />
+          </button>
+          <button
+            type="button"
+            aria-label="Next categories"
+            disabled={current >= pages - 1}
+            onClick={() => setPage(current + 1)}
+            className="flex h-11 flex-1 cursor-pointer items-center justify-center rounded-xl bg-slate-900 text-white transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
+          >
+            <ChevronDown size={20} />
+          </button>
+        </div>
+      )}
+    </nav>
+  );
+}
+
+// ───────────── Page bar (under the grid) ─────────────
+
+function PageBar({ page, pages, total, onPage }) {
+  return (
+    <div className="flex h-16 shrink-0 items-center gap-3 border-t border-slate-200 bg-white px-3">
+      <button
+        type="button"
+        onClick={() => onPage(page - 1)}
+        disabled={page === 0}
+        className="flex h-12 min-w-28 cursor-pointer items-center justify-center gap-1 rounded-xl bg-slate-900 px-4 text-sm font-bold text-white transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
+      >
+        <ChevronLeft size={20} /> Prev
+      </button>
+
+      <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1">
+        <div className="flex items-center gap-1.5">
+          {pages <= 12 ? (
+            Array.from({ length: pages }, (_, i) => (
+              <button
+                key={i}
+                type="button"
+                aria-label={`Page ${i + 1}`}
+                onClick={() => onPage(i)}
+                className={`h-2.5 cursor-pointer rounded-full transition-all ${i === page ? 'w-6 bg-primary' : 'w-2.5 bg-slate-300 hover:bg-slate-400'}`}
+              />
+            ))
+          ) : (
+            <span className="text-xs font-semibold text-slate-400">…</span>
+          )}
+        </div>
+        <p className="max-w-full truncate text-sm font-semibold text-slate-500">
+          Page {page + 1} / {pages} · {total} item{total === 1 ? '' : 's'}
+          <span className="ml-2 hidden text-slate-400 xl:inline">↑↓←→ select · Enter add · 3*12 qty · PgUp/PgDn page · Esc clear</span>
+        </p>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4 2xl:grid-cols-5">
-          {filtered.map((item) => (
-            <MenuItemCard key={item.id} item={item} mode={mode} onToggleStock={onToggleStock} />
-          ))}
+      <button
+        type="button"
+        onClick={() => onPage(page + 1)}
+        disabled={page >= pages - 1}
+        className="flex h-12 min-w-28 cursor-pointer items-center justify-center gap-1 rounded-xl bg-slate-900 px-4 text-sm font-bold text-white transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
+      >
+        Next <ChevronRight size={20} />
+      </button>
+    </div>
+  );
+}
+
+// ───────────── The panel ─────────────
+
+/**
+ * `store` is the zustand store that holds mode / activeCategory / searchQuery (the cashier store by default,
+ * the server store when the waiter screen reuses this panel). `allowStock` shows the Stock-mode button.
+ * `actions` are extra navbar buttons: { id, label, Icon, tone, onClick, title?, hidden? }.
+ */
+export default function CashierMenuPanel({ menu, categories, selectedTable, onBack, store = useCashierStore, allowStock = true, actions = [] }) {
+  const useStore = store;
+  const mode = useStore((s) => s.mode);
+  const activeCategory = useStore((s) => s.activeCategory);
+  const searchQuery = useStore((s) => s.searchQuery);
+  const setActiveCategory = useStore((s) => s.setActiveCategory);
+  const setSearchQuery = useStore((s) => s.setSearchQuery);
+  const toggleStock = useToggleStockout();
+  const [clearArmed, tapClear] = useTapToConfirm();
+  const cartCount = useCartStore(selectCartCount);
+
+  const inputRef = useRef(null);
+  const [gridRef, { width, height }] = useElementSize();
+  const [page, setPage] = useState(0);
+  const [focusIdx, setFocusIdx] = useState(-1); // keyboard-highlighted tile (index in `filtered`), -1 = none
+  const [stockMode, setStockMode] = useState(false);
+  const [softKeyboard, setSoftKeyboard] = useState(false); // on-screen keyboard only when the search box is tapped
+
+  const parsed = useMemo(() => parseSearch(searchQuery), [searchQuery]);
+  const term = parsed.term.trim();
+
+  // Typing searches the whole menu (best match first); with no text the chosen category is shown.
+  const filtered = useMemo(() => (term ? rankMenuMatches(menu, term) : filterMenu(menu, activeCategory, '')), [menu, activeCategory, term]);
+
+  // Columns/rows that fit the free space: no page scroll, ever.
+  const cols = Math.max(2, Math.floor((width + GAP) / (TILE_MIN_W + GAP)));
+  const rows = Math.max(1, Math.floor((height + GAP) / (TILE_MIN_H + GAP)));
+  const perPage = cols * rows;
+  const pages = pageCount(filtered.length, perPage);
+  const current = clamp(page, 0, pages - 1);
+  const visible = filtered.slice(current * perPage, (current + 1) * perPage);
+
+  const focusSearch = useCallback(() => inputRef.current?.focus({ preventScroll: true }), []);
+
+  useEffect(() => {
+    focusSearch();
+  }, [focusSearch]);
+
+  // New category / new search text: back to the first page, first match highlighted while searching.
+  useEffect(() => {
+    setPage(0);
+    setFocusIdx(term ? 0 : -1);
+  }, [activeCategory, term]);
+
+  // The page follows the highlighted tile.
+  useEffect(() => {
+    if (focusIdx >= 0 && perPage > 0) setPage(Math.floor(focusIdx / perPage));
+  }, [focusIdx, perPage]);
+
+  // Typing anywhere (even after tapping a button) goes to the search box.
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.key.length !== 1) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      focusSearch();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [focusSearch]);
+
+  const addPicked = useCallback(
+    (item, qty = 1) => {
+      if (!item.is_available) {
+        toast.error(`${item.item_name} is out of stock`);
+        return false;
+      }
+      const { addItem } = useCartStore.getState();
+      for (let i = 0; i < qty; i += 1) addItem(item, mode);
+      return true;
+    },
+    [mode]
+  );
+
+  const handlePick = useCallback(
+    (item) => {
+      if (stockMode) confirmStockToggle(item, (id) => toggleStock.mutate(id));
+      else addPicked(item);
+      focusSearch();
+    },
+    [stockMode, addPicked, toggleStock.mutate, focusSearch]
+  );
+
+  const goToPage = (next) => {
+    setFocusIdx(-1);
+    setPage(clamp(next, 0, pages - 1));
+  };
+
+  const handleSearchKeyDown = (event) => {
+    const last = filtered.length - 1;
+    const move = (delta) => {
+      event.preventDefault();
+      if (last < 0) return;
+      setFocusIdx((idx) => (idx < 0 ? current * perPage : clamp(idx + delta, 0, last)));
+    };
+
+    switch (event.key) {
+      case 'ArrowRight': return move(1);
+      case 'ArrowLeft': return move(-1);
+      case 'ArrowDown': return move(cols);
+      case 'ArrowUp': return move(-cols);
+      case 'PageDown':
+        event.preventDefault();
+        return goToPage(current + 1);
+      case 'PageUp':
+        event.preventDefault();
+        return goToPage(current - 1);
+      case 'Escape':
+        setSearchQuery('');
+        return setFocusIdx(-1);
+      case 'Enter': {
+        // The highlighted tile wins; otherwise an exact code (or the only match).
+        const target = (focusIdx >= 0 ? filtered[focusIdx] : null) ?? quickAddTarget(menu, term);
+        if (!target) return undefined;
+        if (addPicked(target, parsed.qty)) setSearchQuery('');
+        return undefined;
+      }
+      default:
+        return undefined;
+    }
+  };
+
+  // Tapping the box opens the on-screen keyboard; until then a touch screen keeps it hidden (a physical keyboard still types).
+  const handleSearchPointerDown = (event) => {
+    if (softKeyboard) return;
+    event.preventDefault();
+    setSoftKeyboard(true);
+    requestAnimationFrame(() => {
+      inputRef.current?.blur();
+      inputRef.current?.focus();
+    });
+  };
+
+  const navButtons = [
+    { id: 'back', label: 'Back', Icon: ArrowLeft, tone: 'light', onClick: onBack },
+    ...actions.filter((a) => !a.hidden).map(({ hidden, ...rest }) => ({ ...rest, onClick: () => { rest.onClick(); focusSearch(); } })), // eslint-disable-line no-unused-vars
+    ...(allowStock
+      ? [{ id: 'stock', label: stockMode ? 'Stock ON' : 'Stock', Icon: PackageX, tone: 'light', active: stockMode, title: 'Tap items to mark them out of stock / back in stock', onClick: () => { setStockMode((on) => !on); focusSearch(); } }]
+      : []),
+    { id: 'clear', label: clearArmed ? 'Tap again' : 'Clear Cart', Icon: Trash2, tone: clearArmed ? 'danger' : 'dangerSoft', disabled: cartCount === 0, onClick: () => { tapClear(() => useCartStore.getState().clear()); focusSearch(); } },
+  ];
+
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-slate-50">
+      {/* Navbar: one row of big buttons, then the search box */}
+      <div className="shrink-0 space-y-2 border-b border-slate-200 bg-white p-2">
+        <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${navButtons.length}, minmax(0, 1fr))` }}>
+          {navButtons.map((btn) => <NavButton key={btn.id} {...btn} />)}
         </div>
-        {filtered.length === 0 && <div className="py-16 text-center text-slate-400">No items found</div>}
+
+        <div className="flex items-center gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+            <input
+              ref={inputRef}
+              id={MENU_SEARCH_ID}
+              type="text"
+              autoComplete="off"
+              spellCheck={false}
+              inputMode={softKeyboard ? 'search' : 'none'}
+              placeholder="Search name or code…"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={handleSearchKeyDown}
+              onPointerDown={handleSearchPointerDown}
+              onBlur={() => setSoftKeyboard(false)}
+              className="h-12 w-full rounded-xl border border-transparent bg-slate-100 pl-10 pr-24 text-base font-semibold outline-none transition focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/20"
+            />
+            <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1.5">
+              {parsed.qty > 1 && <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-white">×{parsed.qty}</span>}
+              {searchQuery && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => {
+                    setSearchQuery('');
+                    focusSearch();
+                  }}
+                  className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-slate-200 hover:text-slate-700"
+                >
+                  <X size={16} />
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="shrink-0">
+            {mode === 'dinein' && selectedTable && <Badge tone="primary" className="px-4 py-3 text-base">Table {selectedTable.table_no}</Badge>}
+            {mode === 'takeaway' && <Badge tone="success" className="px-4 py-3 text-base">Takeaway</Badge>}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex min-h-0 flex-1">
+        <CategoryRail categories={categories} menu={menu} activeCategory={activeCategory} onSelect={(id) => { setActiveCategory(id); setSearchQuery(''); focusSearch(); }} />
+
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {stockMode && (
+            <div className="shrink-0 bg-danger px-3 py-2 text-center text-sm font-bold text-white">
+              Stock mode: tap an item to mark it out of stock / restore it. Tap "Stock mode ON" again to go back to ordering.
+            </div>
+          )}
+
+          {/* The grid fills exactly the free space; extra slots stay empty so the layout never jumps. */}
+          <div ref={gridRef} className="relative min-h-0 flex-1 overflow-hidden p-2">
+            {width > 0 && height > 0 && (
+              <div
+                className="grid h-full w-full"
+                style={{ gap: GAP, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}
+              >
+                {visible.map((item, i) => (
+                  <MenuTile key={item.id} item={item} mode={mode} active={current * perPage + i === focusIdx} stockMode={stockMode} onPick={handlePick} />
+                ))}
+                {Array.from({ length: Math.max(0, perPage - visible.length) }, (_, i) => (
+                  <div key={`empty-${i}`} className="rounded-xl border-2 border-dashed border-slate-200/70" />
+                ))}
+              </div>
+            )}
+            {filtered.length === 0 && (
+              <div className="pointer-events-none absolute inset-x-0 top-1/2 text-center font-semibold text-slate-400">No items found</div>
+            )}
+          </div>
+
+          <PageBar page={current} pages={pages} total={filtered.length} onPage={goToPage} />
+        </div>
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { Command, ReceiptText } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../../contexts/AuthContext';
 import { qk } from '../../shared/lib/queryKeys';
@@ -13,12 +14,12 @@ import { useHotkeys } from '../pos/hooks';
 import { useActiveCategories, useActiveMenu } from '../menu/hooks';
 import { useActiveOrders, useOrder, usePlaceOrder } from '../orders/hooks';
 import { useTableLock, useTables } from '../tables/hooks';
-import { CartBar, CartSheet } from './components/CartDock';
 import CashierCartPanel from './components/CashierCartPanel';
 import CashierMenuPanel, { MENU_SEARCH_ID } from './components/CashierMenuPanel';
 import CashierTableGrid from './components/CashierTableGrid';
 import CashierTakeawayGrid from './components/CashierTakeawayGrid';
 import ModeTabs from './components/ModeTabs';
+import { useFitViewport } from './kiosk';
 import { useCashierStore } from './store';
 
 export default function CashierOrderPage() {
@@ -39,9 +40,9 @@ export default function CashierOrderPage() {
   const activeOrdersQ = useActiveOrders();
   const orderQ = useOrder(activeOrderId);
   const placeOrder = usePlaceOrder();
+  const fitRef = useFitViewport(); // keeps the order screen inside the browser window
   const placing = useRef(false); // isPending lags a tick behind; guard fast double taps synchronously
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [sheetOpen, setSheetOpen] = useState(false);
 
   const lockTable = useTableLock(selectedTableId);
   useStockoutToast();
@@ -107,12 +108,9 @@ export default function CashierOrderPage() {
     );
   };
 
-  // A cart sheet or palette left open must not survive leaving the order screen.
+  // A palette left open must not survive leaving the order screen.
   useEffect(() => {
-    if (view !== 'order') {
-      setSheetOpen(false);
-      setPaletteOpen(false);
-    }
+    if (view !== 'order') setPaletteOpen(false);
   }, [view]);
 
   // Keyboard shortcuts while taking an order: Ctrl+K quick add, / search, Ctrl+Enter send.
@@ -151,31 +149,40 @@ export default function CashierOrderPage() {
   }
 
   if (view === 'order') {
-    const renderCart = (inSheet) => (
-      <CashierCartPanel
-        existingOrder={orderQ.data}
-        selectedTable={selectedTable}
-        canPlace={orderReady}
-        isPlacing={placeOrder.isPending}
-        onPlace={handlePlaceOrder}
-        inSheet={inSheet}
-      />
-    );
-
+    // Kiosk order screen: one fixed screen, no page scroll. useFitViewport pins it to the visible area.
     return (
-      <div className="h-full flex flex-col lg:flex-row overflow-hidden">
+      <div ref={fitRef} className="flex h-full overflow-hidden">
         <CashierMenuPanel
           menu={menuQ.data}
           categories={categoriesQ.data}
           selectedTable={selectedTable}
           onBack={handleBack}
           onOpenPalette={() => setPaletteOpen(true)}
+          actions={[
+            { id: 'quick', label: 'Quick Add', Icon: Command, tone: 'dark', title: 'Quick add (Ctrl+K)', onClick: () => setPaletteOpen(true) },
+            {
+              id: 'bill',
+              label: 'Bill',
+              Icon: ReceiptText,
+              tone: 'success',
+              hidden: !activeOrderId,
+              onClick: () => {
+                if (useCartStore.getState().items.length > 0 && !window.confirm('Discard the new items in the cart?')) return;
+                openBilling(activeOrderId);
+              },
+            },
+          ]}
         />
 
-        {/* Wide screens: the cart sits beside the menu. Narrow screens: a bottom bar opens it as a sheet. */}
-        <aside className="hidden w-[420px] shrink-0 border-l border-slate-200 lg:flex lg:flex-col">{renderCart(false)}</aside>
-        <CartBar onOpen={() => setSheetOpen(true)} />
-        <CartSheet open={sheetOpen} onOpenChange={setSheetOpen}>{renderCart(true)}</CartSheet>
+        <aside className="flex w-[clamp(290px,32vw,400px)] shrink-0 flex-col border-l border-slate-200">
+          <CashierCartPanel
+            existingOrder={orderQ.data}
+            selectedTable={selectedTable}
+            canPlace={orderReady}
+            isPlacing={placeOrder.isPending}
+            onPlace={handlePlaceOrder}
+          />
+        </aside>
 
         {paletteOpen && <CommandPalette menu={menuQ.data} mode={mode} onClose={() => setPaletteOpen(false)} />}
       </div>

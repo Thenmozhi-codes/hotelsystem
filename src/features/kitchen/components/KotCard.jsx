@@ -1,51 +1,47 @@
 import { memo } from 'react';
-import { AlertCircle, ChefHat, ChevronRight, Clock, Link2 } from 'lucide-react';
-import { formatDistanceToNow } from 'date-fns';
-import { getItemStatusConfig, getNextItemStatus, getUrgencyClass } from '../utils';
+import { motion } from 'motion/react';
+import { ChefHat, ChevronRight, Clock, CheckCheck, ShoppingBag, UtensilsCrossed } from 'lucide-react';
+import { NOTE_ICONS } from '../../cart/utils';
+import { ageTone, formatAge, getNextItemStatus } from '../utils';
 
 const NEXT_BUTTON = {
-  preparing: { cls: 'bg-amber-500 hover:bg-amber-600', label: '🔥 Start' },
-  ready: { cls: 'bg-emerald-500 hover:bg-emerald-600', label: '✅ Done' },
-  served: { cls: 'bg-blue-500 hover:bg-blue-600', label: '📤 Serve' },
+  preparing: { cls: 'bg-amber-500 text-slate-900 hover:bg-amber-400', label: 'Start' },
+  ready: { cls: 'bg-emerald-500 text-white hover:bg-emerald-400', label: 'Done' },
+  served: { cls: 'bg-sky-500 text-white hover:bg-sky-400', label: 'Serve' },
 };
 
-const BULK_BTN = 'px-4 py-2 rounded-lg font-bold text-white shadow-md transition-transform active:scale-95 flex items-center gap-2 text-sm';
+const HEADER_TONE = {
+  ok: 'bg-slate-600',
+  warn: 'bg-amber-700',
+  late: 'bg-red-700',
+};
+
+const BULK_BTN = 'flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl text-lg font-extrabold shadow-md transition-transform active:scale-[0.98]';
 
 function ItemRow({ kotId, item, onItemStatus }) {
-  const cfg = getItemStatusConfig(item.status);
   const next = getNextItemStatus(item.status);
+  const notes = (item.special_instructions || '').split(',').map((n) => n.trim()).filter(Boolean);
   return (
-    <li className={`flex items-start gap-2 p-2 rounded-lg border ${cfg.border} ${cfg.bg} transition-all`}>
-      <div className="mt-1.5 shrink-0">
-        <span className={`block w-2.5 h-2.5 rounded-full ${cfg.dot}`} />
-      </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-sm bg-white/80 text-slate-700 px-1.5 rounded">{item.quantity}×</span>
-              <p className={`font-semibold text-sm ${cfg.text} truncate`}>{item.item_name}</p>
-            </div>
-            {item.special_instructions && (
-              <p className="text-xs text-danger font-medium flex items-center gap-1 mt-1 ml-7">
-                <AlertCircle size={11} /> {item.special_instructions}
-              </p>
-            )}
-            <span className={`inline-block text-[9px] font-bold uppercase mt-1 ml-7 px-1.5 py-0.5 rounded ${cfg.text} ${cfg.bg}`}>
-              {item.status}
-            </span>
+    <li className="flex items-center gap-2 rounded-xl bg-slate-700/60 p-1.5 pl-3">
+      <span className="min-w-[2.2rem] text-2xl font-extrabold tabular-nums text-orange-400">{item.quantity}×</span>
+      <div className="min-w-0 flex-1">
+        <p className="text-lg font-extrabold leading-tight text-white">{item.item_name}</p>
+        {notes.length > 0 && (
+          <div className="mt-1 flex flex-wrap gap-1">
+            {notes.map((note) => (
+              <span key={note} className="rounded-lg bg-red-600 px-2 py-0.5 text-sm font-bold text-white">{NOTE_ICONS[note] || '📝'} {note}</span>
+            ))}
           </div>
-          {next && (
-            <button
-              onClick={() => onItemStatus({ kotId, itemId: item.id, status: next })}
-              className={`shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-bold text-white shadow-sm transition-transform active:scale-90 ${NEXT_BUTTON[next].cls}`}
-              title={`Mark as ${next}`}
-            >
-              {NEXT_BUTTON[next].label}
-            </button>
-          )}
-        </div>
+        )}
       </div>
+      {next && (
+        <button
+          onClick={() => onItemStatus({ kotId, itemId: item.id, status: next })}
+          className={`h-12 min-w-[5rem] shrink-0 cursor-pointer rounded-xl px-4 text-base font-extrabold active:scale-90 ${NEXT_BUTTON[next].cls}`}
+        >
+          {NEXT_BUTTON[next].label}
+        </button>
+      )}
     </li>
   );
 }
@@ -54,22 +50,22 @@ function BulkAction({ kot, columnStatus, onKotStatus }) {
   const allSame = kot.items.every((i) => i.status === kot.items[0]?.status);
   if (columnStatus === 'pending') {
     return (
-      <button onClick={() => onKotStatus({ kotId: kot.id, status: 'preparing' })} className={`${BULK_BTN} bg-amber-500 hover:bg-amber-600`}>
-        <ChefHat size={16} /> Start All <ChevronRight size={16} />
+      <button onClick={() => onKotStatus({ kotId: kot.id, status: 'preparing' })} className={`${BULK_BTN} bg-amber-500 text-slate-900 hover:bg-amber-400`}>
+        <ChefHat size={22} /> Start All <ChevronRight size={20} />
       </button>
     );
   }
   if (columnStatus === 'preparing' && allSame) {
     return (
-      <button onClick={() => onKotStatus({ kotId: kot.id, status: 'ready' })} className={`${BULK_BTN} bg-success hover:bg-green-600`}>
-        All Ready <ChevronRight size={16} />
+      <button onClick={() => onKotStatus({ kotId: kot.id, status: 'ready' })} className={`${BULK_BTN} bg-emerald-500 text-white hover:bg-emerald-400`}>
+        All Ready <ChevronRight size={20} />
       </button>
     );
   }
   if (columnStatus === 'ready') {
     return (
-      <button onClick={() => onKotStatus({ kotId: kot.id, status: 'served' })} className={`${BULK_BTN} bg-slate-800 hover:bg-slate-900`}>
-        Pick Up
+      <button onClick={() => onKotStatus({ kotId: kot.id, status: 'served' })} className={`${BULK_BTN} bg-sky-500 text-white hover:bg-sky-400`}>
+        <CheckCheck size={22} /> Picked Up
       </button>
     );
   }
@@ -77,40 +73,38 @@ function BulkAction({ kot, columnStatus, onKotStatus }) {
 }
 
 function KotCard({ kot, columnStatus, now, onItemStatus, onKotStatus }) {
+  const ms = now - new Date(kot.created_at).getTime();
+  const mins = Math.max(0, Math.floor(ms / 60000));
+  const tone = ageTone(mins);
+  const isNew = columnStatus === 'pending' && mins < 1;
+  const dineIn = !!kot.table_no;
   return (
-    <div className={`p-4 rounded-xl border-2 shadow-sm flex flex-col transition-all ${getUrgencyClass(kot.created_at, now)}`}>
-      <div className="flex justify-between items-start mb-4 border-b border-slate-200/50 pb-3">
-        <div>
-          <h3 className="font-bold text-xl text-slate-800 flex items-center gap-2">
-            {kot.table_no ? `Table ${kot.table_no}` : 'Takeaway'}
-            {kot.group_table_nos && (
-              <span className="flex items-center gap-1 text-xs font-bold text-violet-600 bg-violet-100 px-2 py-0.5 rounded-full">
-                <Link2 size={10} /> {kot.group_table_nos}
-              </span>
-            )}
+    <motion.div
+      layout
+      initial={{ opacity: 0, y: -20 }}
+      animate={{ opacity: 1, y: 0 }}
+      className={`shrink-0 overflow-hidden rounded-2xl bg-slate-800 shadow-lg ring-1 ${isNew ? 'ring-2 ring-red-400' : 'ring-white/10'}`}
+    >
+      <div className={`flex items-center justify-between gap-3 px-3 py-1.5 text-white ${HEADER_TONE[tone]}`}>
+        <div className="min-w-0">
+          <h3 className="flex items-center gap-2 text-3xl font-extrabold leading-none">
+            {dineIn ? <UtensilsCrossed size={26} className="shrink-0 opacity-80" /> : <ShoppingBag size={26} className="shrink-0 opacity-80" />}
+            <span className="truncate">{dineIn ? kot.table_no : 'Takeaway'}</span>
+            {isNew && <span className="rounded-md bg-white px-2 py-0.5 text-xs font-extrabold uppercase text-red-700">New</span>}
           </h3>
-          <p className="text-sm font-mono text-slate-500">{kot.kot_number}</p>
+          <p className="truncate text-xs font-semibold text-white/85">{kot.kot_number} · {kot.waiter_name}{kot.group_table_nos ? ` · ${kot.group_table_nos}` : ''}</p>
         </div>
-        <div className="text-right">
-          <div className="flex items-center gap-1 text-sm font-semibold text-slate-600 bg-slate-100 px-2 py-1 rounded-lg">
-            <Clock size={14} />
-            {formatDistanceToNow(new Date(kot.created_at), { addSuffix: true })}
-          </div>
-          <p className="text-xs text-slate-500 mt-1">{new Date(kot.created_at).toLocaleTimeString()}</p>
-        </div>
+        <span className={`flex shrink-0 items-center gap-1.5 text-2xl font-extrabold tabular-nums ${tone === 'late' ? 'animate-pulse' : ''}`}>
+          <Clock size={24} />{formatAge(ms)}
+        </span>
       </div>
-
-      <ul className="space-y-2 mb-4">
-        {kot.items.map((item) => (
-          <ItemRow key={item.id} kotId={kot.id} item={item} onItemStatus={onItemStatus} />
-        ))}
+      <ul className="space-y-1.5 p-2">
+        {kot.items.map((item) => <ItemRow key={item.id} kotId={kot.id} item={item} onItemStatus={onItemStatus} />)}
       </ul>
-
-      <div className="mt-auto pt-3 border-t border-slate-200/50 flex justify-between items-center">
-        <span className="text-xs font-medium text-slate-500 truncate max-w-[120px]">Server: {kot.waiter_name}</span>
+      <div className="px-2 pb-2">
         <BulkAction kot={kot} columnStatus={columnStatus} onKotStatus={onKotStatus} />
       </div>
-    </div>
+    </motion.div>
   );
 }
 

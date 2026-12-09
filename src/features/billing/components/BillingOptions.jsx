@@ -1,13 +1,14 @@
+import { useState } from 'react';
 import { INVOICE_TYPES, PAYMENT_MODES } from '../utils';
 
 const choiceClass = (active) =>
-  `px-5 py-2 rounded-xl font-medium text-sm capitalize transition-all border-2 ${
+  `min-h-11 px-3 py-2 rounded-xl font-semibold text-sm capitalize transition-all border-2 ${
     active ? 'bg-primary text-white border-primary' : 'bg-white text-slate-600 border-slate-200 hover:border-primary/50'
   }`;
 
 const Card = ({ title, children }) => (
-  <div className="bg-white rounded-2xl border border-slate-200 p-4 mb-4">
-    <h3 className="font-bold text-slate-800 mb-3 text-sm">{title}</h3>
+  <div className="mb-3">
+    <h3 className="font-bold text-slate-800 mb-1.5 text-sm">{title}</h3>
     {children}
   </div>
 );
@@ -26,30 +27,49 @@ export function InvoiceTypeCard({ value, onChange }) {
   );
 }
 
+const DISCOUNT_PRESETS = [5, 10, 15, 20];
+
 export function DiscountCard({ type, value, onTypeChange, onValueChange, disabled }) {
+  const isPreset = type === 'percentage' && DISCOUNT_PRESETS.includes(Number(value));
+  const [custom, setCustom] = useState(!!type && !isPreset);
+
+  const pickNone = () => { setCustom(false); onTypeChange(null); onValueChange(0); };
+  const pickPreset = (n) => { setCustom(false); onTypeChange('percentage'); onValueChange(n); };
+  const pickCustom = () => { setCustom(true); if (!type) onTypeChange('fixed'); };
+
   return (
     <Card title="Discount">
-      <div className="flex gap-3 flex-wrap">
-        <select
-          value={type || ''}
-          onChange={(e) => onTypeChange(e.target.value || null)}
-          className="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"
-          disabled={disabled}
-        >
-          <option value="">No Discount</option>
-          <option value="percentage">% Percentage</option>
-          <option value="fixed">₹ Fixed</option>
-        </select>
-        {type && (
+      <div className="flex flex-wrap gap-2">
+        <button disabled={disabled} onClick={pickNone} className={choiceClass(!type && !custom)}>None</button>
+        {DISCOUNT_PRESETS.map((n) => (
+          <button key={n} disabled={disabled} onClick={() => pickPreset(n)} className={choiceClass(!custom && type === 'percentage' && Number(value) === n)}>{n}%</button>
+        ))}
+        <button disabled={disabled} onClick={pickCustom} className={choiceClass(custom)}>Custom</button>
+      </div>
+
+      {custom && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-xl bg-slate-100 p-1">
+            {[['fixed', '₹ Amount'], ['percentage', '% Percent']].map(([v, label]) => (
+              <button
+                key={v}
+                disabled={disabled}
+                onClick={() => onTypeChange(v)}
+                className={`min-h-11 rounded-lg px-4 text-sm font-semibold ${type === v ? 'bg-white text-primary shadow-sm' : 'text-slate-600'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <input
-            type="number" min="0" step="0.01" value={value}
+            type="number" inputMode="decimal" min="0" step="0.01" value={value || ''}
             onChange={(e) => onValueChange(parseFloat(e.target.value) || 0)}
-            className="border border-slate-300 rounded-lg px-3 py-2 text-sm w-32"
+            className="h-12 w-32 rounded-xl border border-slate-300 px-3 text-base"
             placeholder={type === 'percentage' ? '%' : '₹'}
             disabled={disabled}
           />
-        )}
-      </div>
+        </div>
+      )}
     </Card>
   );
 }

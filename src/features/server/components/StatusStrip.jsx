@@ -6,7 +6,7 @@ import { STATUS, STATUS_ORDER } from '../tableStatus';
  */
 export default function StatusStrip({ rows, value, onChange }) {
   const count = (k) => rows.filter((r) => r.key === k).length;
-  const chip = 'flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors active:scale-95';
+  const chip = 'flex h-12 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors active:scale-95';
   const on = 'border-slate-900 bg-slate-900 text-white';
   const off = 'border-slate-200 bg-white text-slate-700 hover:border-slate-300';
 

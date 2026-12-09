@@ -10,6 +10,7 @@ import Login from './pages/Login';
 import CommonLogin from './pages/CommonLogin';
 import DashboardLayout from './layouts/DashboardLayout';
 import POSLayout from './layouts/POSLayout';
+import CashierLayout from './layouts/CashierLayout';
 import AdminDashboard from './features/dashboard/DashboardPage';
 import ReportsPage from './features/reports/ReportsPage';
 import TablesPage from './features/tables/TablesPage';
@@ -68,9 +69,9 @@ function App() {
               </Route>
             </Route>
 
-            {/* Cashier Routes — uses DashboardLayout with sidebar */}
+            {/* Cashier Routes — kiosk shell: top bar + bottom dock, no sidebar */}
             <Route element={<ProtectedRoute allowedRoles={['cashier', 'admin']} />}>
-              <Route element={<DashboardLayout />}>
+              <Route element={<CashierLayout />}>
                 <Route path="/cashier" element={<CashierBillingPage />} />
                 <Route path="/cashier/take-order" element={<CashierOrderPage />} />
                 <Route path="/cashier/history" element={<HistoryPage />} />

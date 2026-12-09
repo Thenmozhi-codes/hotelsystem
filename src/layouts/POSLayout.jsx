@@ -2,27 +2,16 @@ import { useState, useEffect, useRef } from 'react';
 import { Outlet } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
-import { LogOut, Wifi, WifiOff, BellRing, ChefHat, Computer, X, CheckCircle2, CalendarDays, Clock, ChevronDown } from 'lucide-react';
+import { LogOut, Wifi, WifiOff, BellRing, ChefHat, Computer, X, CheckCircle2, ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatDistanceToNow } from 'date-fns';
 import bellAudio from '../assets/audio/bell.wav';
-import { useNow } from '../shared/hooks/useNow';
+import KioskClock from '../shared/ui/KioskClock';
 import { useServerStore } from '../features/server/store';
+import { useKitchenStore } from '../features/kitchen/store';
 import ServerDock from '../features/server/components/ServerDock';
 
 const initials = (name = '') => name.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || 'U';
-
-/** Date + clock chips shown in the server header. */
-function DateTimeChips() {
-  const now = new Date(useNow(15_000));
-  const chip = 'flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm';
-  return (
-    <div className="hidden items-center gap-3 lg:flex">
-      <span className={chip}><CalendarDays size={16} className="text-slate-500" />{now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</span>
-      <span className={chip}><Clock size={16} className="text-slate-500" />{now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span>
-    </div>
-  );
-}
 
 export default function POSLayout({ roleType }) {
   const { user, logout } = useAuth();
@@ -57,6 +46,7 @@ export default function POSLayout({ roleType }) {
   }, []);
 
   const playBell = () => {
+    if (roleType === 'kitchen' && !useKitchenStore.getState().soundOn) return;
     try {
       const audio = new Audio(bellAudio);
       audio.play().catch(e => console.log('Audio autoplay blocked', e));
@@ -169,7 +159,7 @@ export default function POSLayout({ roleType }) {
         )}
 
         <div className="flex items-center gap-3 sm:gap-4">
-          {isServer && <DateTimeChips />}
+          {(isServer || roleType === 'kitchen') && <KioskClock compact={!isServer} />}
           {/* Notification Center */}
           <div className="relative" ref={dropdownRef}>
             <button 
@@ -288,11 +278,11 @@ export default function POSLayout({ roleType }) {
           <div className="flex items-center gap-3 pl-4 border-l border-slate-700">
             <div className="text-right hidden sm:block">
               <p className="text-sm font-semibold text-white">{user?.fullName}</p>
-              <p className="text-xs text-slate-400 capitalize">{user?.roleName}</p>
+              <p className="text-xs font-semibold text-white capitalize">{user?.roleName}</p>
             </div>
             <div className='sm:hidden flex flex-col  '>
               <h5 className="text-xs capitalize font-semibold text-white">{user?.fullName}</h5>
-              <span className="text-[10px] capitalize text-slate-400 ">{user?.roleName}</span>
+              <span className="text-[10px] capitalize font-semibold text-white">{user?.roleName}</span>
             </div>
             <button 
               onClick={logout}

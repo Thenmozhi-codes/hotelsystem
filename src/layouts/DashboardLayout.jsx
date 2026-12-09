@@ -21,6 +21,7 @@ export default function DashboardLayout() {
   const { user, logout } = useAuth();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const location = useLocation();
+  const isKioskOrder = location.pathname === '/cashier/take-order';
 
   let navItems = [];
   if (user?.roleName === 'admin') {
@@ -47,20 +48,18 @@ export default function DashboardLayout() {
 
   return (
     <div className="h-screen w-full overflow-hidden bg-slate-50 flex">
-      {/* Mobile Sidebar Overlay */}
-      {isSidebarOpen && (
+      {/* The take-order route is a dedicated kiosk workspace. */}
+      {!isKioskOrder && isSidebarOpen && (
         <div 
           className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-20 lg:hidden"
           onClick={() => setIsSidebarOpen(false)}
         />
       )}
 
-      <Sidebar items={navItems} user={user} logout={logout} open={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
+      {!isKioskOrder && <Sidebar items={navItems} user={user} logout={logout} open={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />}
 
-      {/* Main Content */}
-      <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {/* Top Header */}
-        <header className="h-16 bg-white/80 backdrop-blur border-b border-slate-200 flex items-center justify-between px-4 lg:px-8 shrink-0">
+      <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        {!isKioskOrder && <header className="h-16 shrink-0 flex items-center justify-between border-b border-slate-200 bg-white/80 px-4 backdrop-blur lg:px-8">
           <div className="flex items-center gap-4">
             <button 
               className="lg:hidden p-2 text-slate-600 hover:bg-slate-100 rounded-lg"
@@ -85,10 +84,9 @@ export default function DashboardLayout() {
               </div>
             </div>
           </div>
-        </header>
+        </header>}
 
-        {/* Page Content */}
-        <div className="flex-1 overflow-auto p-4 lg:p-8">
+        <div className={`min-h-0 flex-1 ${isKioskOrder ? 'overflow-hidden p-0' : 'overflow-auto p-4 lg:p-8'}`}>
           <PageTransition key={location.pathname}>
             <Outlet />
           </PageTransition>
