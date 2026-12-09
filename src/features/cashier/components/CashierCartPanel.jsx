@@ -15,13 +15,13 @@ const STATUS_TONE = { preparing: 'warning', ready: 'success' };
 /** Already sent to the kitchen: read-only, same height as a cart row. */
 function SentRow({ item }) {
   return (
-    <div style={{ height: CART_ROW_H }} className="flex shrink-0 items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-2.5">
-      <span className="shrink-0 text-sm font-bold text-slate-400">{item.quantity}×</span>
+    <div style={{ height: CART_ROW_H }} className="flex shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5">
+      <span className="shrink-0 text-sm font-semibold tabular-nums text-slate-400">{item.quantity}×</span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-slate-600">{item.item_name}</p>
-        {item.special_instructions && <p className="truncate text-xs italic text-amber-700">📝 {item.special_instructions}</p>}
+        {item.special_instructions && <p className="truncate text-xs italic text-st-occupied">Note: {item.special_instructions}</p>}
       </div>
-      <Badge tone={STATUS_TONE[item.status] ?? 'neutral'} className={`uppercase ${item.status === 'ready' ? 'animate-pulse' : ''}`}>
+      <Badge tone={STATUS_TONE[item.status] ?? 'neutral'} className={`capitalize ${item.status === 'ready' ? 'animate-pulse' : ''}`}>
         {item.status}
       </Badge>
       <span className="shrink-0 text-sm font-semibold text-slate-500 tabular-nums">₹{parseFloat(item.total_price).toFixed(0)}</span>
@@ -63,19 +63,19 @@ export default function CashierCartPanel({ existingOrder, selectedTable, canPlac
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-white">
-      <div className="shrink-0 bg-gradient-to-r from-slate-900 to-slate-950 px-4 py-3 text-white">
+      <div className="shrink-0 bg-slate-900 px-4 py-3 text-white">
         <div className="flex items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 text-lg font-semibold">
             <ShoppingBag size={18} className="text-accent" />
             {mode === 'dinein' && selectedTable ? `Table ${selectedTable.table_no}` : 'Takeaway'}
           </h2>
           {count > 0 && (
-            <span className="rounded-full bg-accent/20 px-3 py-1 text-sm font-bold text-accent">
+            <span className="rounded-md bg-accent px-2.5 py-0.5 text-sm font-bold text-slate-900">
               {totalQty} item{totalQty === 1 ? '' : 's'}
             </span>
           )}
         </div>
-        {existingOrder && <p className="mt-0.5 text-sm text-slate-300">Appending to #{existingOrder.order_number}</p>}
+        {existingOrder && <p className="mt-0.5 text-sm text-slate-300">Adding to order #{existingOrder.order_number}</p>}
       </div>
 
       <div ref={listRef} className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden bg-slate-50 p-2">
@@ -83,7 +83,7 @@ export default function CashierCartPanel({ existingOrder, selectedTable, canPlac
           <div className="flex flex-1 flex-col items-center justify-center px-4 text-center text-slate-400">
             <ShoppingBag size={40} className="mb-2 text-slate-300" />
             <p className="text-sm font-semibold text-slate-500">Cart is empty</p>
-            <p className="mt-1 text-sm">Tap an item, or type its code and press Enter</p>
+            <p className="mt-1 text-sm">Tap an item, or type its code and press Enter.</p>
           </div>
         )}
 
@@ -96,7 +96,7 @@ export default function CashierCartPanel({ existingOrder, selectedTable, canPlac
               aria-label="Previous items"
               disabled={current === 0}
               onClick={() => setPage(current - 1)}
-              className="flex h-full flex-1 cursor-pointer items-center justify-center rounded-xl bg-slate-900 text-white transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
+              className="flex h-full flex-1 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-800 transition-colors hover:bg-slate-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
             >
               <ChevronUp size={20} />
             </button>
@@ -106,7 +106,7 @@ export default function CashierCartPanel({ existingOrder, selectedTable, canPlac
               aria-label="Next items"
               disabled={current >= pages - 1}
               onClick={() => setPage(current + 1)}
-              className="flex h-full flex-1 cursor-pointer items-center justify-center rounded-xl bg-slate-900 text-white transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
+              className="flex h-full flex-1 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-800 transition-colors hover:bg-slate-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
             >
               <ChevronDown size={20} />
             </button>
@@ -116,8 +116,8 @@ export default function CashierCartPanel({ existingOrder, selectedTable, canPlac
 
       <div className="shrink-0 space-y-2 border-t border-slate-200 bg-white p-3">
         <div className="flex items-end justify-between">
-          <span className="text-base font-semibold text-slate-600">New items total</span>
-          <AnimatedNumber value={total} className="font-display text-3xl font-semibold text-slate-900" />
+          <span className="text-base font-medium text-slate-500">New items total</span>
+          <AnimatedNumber value={total} className="text-3xl font-bold tabular-nums text-slate-900" />
         </div>
         <div className="flex gap-2">
           {count > 0 && (
@@ -135,14 +135,14 @@ export default function CashierCartPanel({ existingOrder, selectedTable, canPlac
           )}
           <Button
             size="lg"
-            className="h-14 flex-1 text-base shadow-lg shadow-primary/25"
+            className="h-14 flex-1 text-base"
             onClick={onPlace}
             disabled={!canPlace || count === 0}
             loading={isPlacing}
             icon={<Send size={18} />}
           >
-            {isPlacing ? 'Sending...' : existingOrder ? 'Send to Kitchen' : 'Place Order & KOT'}
-            <kbd className="ml-2 hidden rounded bg-white/20 px-1.5 py-0.5 text-xs font-semibold xl:inline">Ctrl ↵</kbd>
+            {isPlacing ? 'Sending...' : existingOrder ? 'Send to kitchen' : 'Place order & KOT'}
+            <kbd className="ml-2 hidden rounded bg-slate-900/10 px-1.5 py-0.5 text-xs font-semibold xl:inline">Ctrl ↵</kbd>
           </Button>
         </div>
       </div>

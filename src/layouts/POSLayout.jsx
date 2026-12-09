@@ -122,7 +122,7 @@ export default function POSLayout({ roleType }) {
   return (
     <div className="h-screen bg-slate-100 flex flex-col overflow-hidden">
       {/* Top Navbar */}
-      <header className={`flex items-center justify-between px-4 lg:px-6 shrink-0 z-20 ${isServer ? 'h-20 bg-white text-slate-900 border-b border-slate-200' : 'h-16 bg-gradient-to-r from-orange-600 to-orange-700 text-white shadow-lg border-b border-white/5'}`}>
+      <header className={`flex items-center justify-between px-4 lg:px-6 shrink-0 z-20 ${isServer ? 'h-20 bg-white text-slate-900 border-b border-slate-200' : 'h-16 bg-slate-900 text-white border-b border-white/10'}`}>
         {isServer ? (
           <div className="flex min-w-0 items-center gap-3">
             <span className="h-11 w-1 shrink-0 rounded-full bg-orange-600" />
@@ -145,7 +145,7 @@ export default function POSLayout({ roleType }) {
           
           <div className="hidden sm:flex items-center gap-2 text-sm font-medium bg-white/15 px-3 py-1.5 rounded-full">
             {isConnected ? (
-              <><Wifi size={16} className="text-success" /> <span className="text-orange-50">Online</span></>
+              <><Wifi size={16} className="text-success" /> <span className="text-white/80">Online</span></>
             ) : (
               <><WifiOff size={16} className="text-danger" /> <span className="text-danger animate-pulse">Offline</span></>
             )}
@@ -162,11 +162,11 @@ export default function POSLayout({ roleType }) {
                 setShowDropdown(!showDropdown);
                 if (!showDropdown) markAllRead();
               }}
-              className={`relative p-2 transition-colors rounded-full ${isServer ? (showDropdown ? 'bg-orange-100 text-orange-600' : 'border border-slate-200 bg-white p-2.5 text-slate-600 shadow-sm hover:text-orange-600') : showDropdown ? 'bg-white/30 text-white' : 'text-orange-50 bg-white/15 hover:text-white hover:bg-white/25'}`}
+              className={`relative p-2 transition-colors rounded-full ${isServer ? (showDropdown ? 'bg-orange-100 text-orange-600' : 'border border-slate-200 bg-white p-2.5 text-slate-600 shadow-sm hover:text-orange-600') : showDropdown ? 'bg-white/30 text-white' : 'text-white/80 bg-white/10 hover:text-white hover:bg-white/20'}`}
             >
               <BellRing size={20} />
               {unreadCount > 0 && (
-                <span className={`absolute top-0 right-0 w-4 h-4 bg-danger text-white text-[10px] font-bold rounded-full border-2 flex items-center justify-center ${isServer ? 'border-white' : 'border-orange-700'}`}>
+                <span className={`absolute top-0 right-0 w-4 h-4 bg-danger text-white text-[10px] font-bold rounded-full border-2 flex items-center justify-center ${isServer ? 'border-white' : 'border-slate-900'}`}>
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}

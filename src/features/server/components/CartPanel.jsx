@@ -105,7 +105,7 @@ export default function CartPanel({ menu, existingOrder, selectedTable, canPlace
             </span>
           )}
         </div>
-        {existingOrder && <p className="mt-1 truncate text-xs text-slate-400">Appending to #{existingOrder.order_number}</p>}
+        {(selectedTable || existingOrder) && <p className="mt-1 truncate text-sm font-bold text-white">{selectedTable ? `Table ${selectedTable.table_no}` : 'Takeaway'}{existingOrder && <span className="font-semibold text-slate-400"> · #{existingOrder.order_number}</span>}</p>}
         <OrderStats order={existingOrder} />
       </div>
 

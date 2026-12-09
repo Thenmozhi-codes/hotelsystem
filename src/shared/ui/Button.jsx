@@ -1,10 +1,11 @@
 import { Loader2 } from 'lucide-react';
 
 const VARIANTS = {
-  primary: 'bg-primary text-white shadow-sm hover:bg-primary-hover',
-  secondary: 'bg-white text-slate-700 border border-slate-200 shadow-xs hover:bg-slate-50',
+  primary: 'bg-accent text-slate-900 hover:brightness-95',
+  secondary: 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50',
   ghost: 'text-slate-600 hover:bg-slate-100',
-  danger: 'bg-danger text-white shadow-sm hover:brightness-110',
+  danger: 'bg-danger text-white hover:brightness-110',
+  dark: 'bg-slate-900 text-white hover:bg-slate-800',
 };
 
 const SIZES = {
@@ -32,7 +33,7 @@ export default function Button({
     <button
       type={type}
       disabled={disabled || loading}
-      className={`inline-flex items-center justify-center rounded-xl font-semibold cursor-pointer select-none transition-all duration-150 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100 ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
+      className={`inline-flex items-center justify-center rounded-lg font-semibold cursor-pointer select-none transition-colors duration-150 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100 ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
       {...rest}
     >
       {loading ? <Loader2 size={16} className="animate-spin" /> : icon}

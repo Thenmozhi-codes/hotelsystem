@@ -9,7 +9,7 @@ const SIZES = {
 export default function QtyStepper({ value, onChange, size = 'sm' }) {
   const s = SIZES[size];
   return (
-    <div className={`inline-flex items-center overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs ${s.box}`}>
+    <div className={`inline-flex items-center overflow-hidden rounded-lg border border-slate-200 bg-white ${s.box}`}>
       <button
         type="button"
         aria-label="Decrease quantity"

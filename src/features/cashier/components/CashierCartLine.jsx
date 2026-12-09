@@ -23,7 +23,7 @@ export function NoteModal({ item, onClose }) {
           value={item.special_instructions}
           onChange={(e) => setInstructions(lineId, e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && onClose()}
-          className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-base outline-none transition placeholder:text-slate-400 focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/20"
+          className="h-12 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-base outline-none transition placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:ring-2 focus:ring-accent/30"
         />
         <div className="mt-3 flex flex-wrap gap-2">
           {CARD_NOTE_CHIPS.map((chip) => (
@@ -31,10 +31,10 @@ export function NoteModal({ item, onClose }) {
               key={chip}
               type="button"
               onClick={() => setInstructions(lineId, toggleNoteChip(item.special_instructions, chip))}
-              className={`cursor-pointer min-h-11 rounded-full border px-4 py-2 text-sm font-semibold transition active:scale-95 ${
+              className={`cursor-pointer min-h-11 rounded-lg border px-4 py-2 text-sm font-semibold transition active:scale-95 ${
                 item.special_instructions.includes(chip)
-                  ? 'border-primary/40 bg-primary/10 text-primary'
-                  : 'border-slate-200 bg-white text-slate-500 hover:border-primary/40 hover:text-primary'
+                  ? 'border-slate-900 bg-slate-900 text-white'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
               }`}
             >
               {chip}
@@ -58,12 +58,12 @@ function CashierCartLine({ item }) {
   const hasNote = !!item.special_instructions;
 
   return (
-    <div style={{ height: CART_ROW_H }} className="flex shrink-0 flex-col justify-between rounded-xl border border-slate-200 bg-white p-1.5 shadow-xs">
+    <div style={{ height: CART_ROW_H }} className="flex shrink-0 flex-col justify-between rounded-xl border border-slate-200 bg-white p-1.5">
       <div className="flex items-center justify-between gap-2 px-1">
-        <h4 className="min-w-0 truncate text-base font-bold leading-[22px] text-slate-900" title={hasNote ? `${item.item_name} — ${item.special_instructions}` : item.item_name}>
+        <h4 className="min-w-0 truncate text-base font-semibold leading-[22px] text-slate-900" title={hasNote ? `${item.item_name} — ${item.special_instructions}` : item.item_name}>
           {item.item_name}
         </h4>
-        <span className="shrink-0 text-base font-extrabold leading-[22px] text-slate-900 tabular-nums">{formatINR(item.price * item.quantity)}</span>
+        <span className="shrink-0 text-base font-bold leading-[22px] text-slate-900 tabular-nums">{formatINR(item.price * item.quantity)}</span>
       </div>
 
       <div className="flex items-center justify-between gap-1">
@@ -75,7 +75,7 @@ function CashierCartLine({ item }) {
             title={hasNote ? item.special_instructions : 'Add a note'}
             aria-label="Add a note"
             className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg transition active:scale-95 ${
-              hasNote ? 'bg-primary/10 text-primary' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'
+              hasNote ? 'bg-accent/15 text-primary' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'
             }`}
           >
             <StickyNote size={20} />

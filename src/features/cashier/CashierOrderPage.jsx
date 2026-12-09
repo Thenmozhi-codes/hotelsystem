@@ -139,7 +139,7 @@ export default function CashierOrderPage() {
   }
 
   if (view === 'billing') {
-    return <BillingScreen orderId={billingOrderId} tables={tables} userId={user?.id} onBack={handleBack} onDone={handleBack} />;
+    return <BillingScreen orderId={billingOrderId} tables={tables} userId={user?.id} onBack={handleBack} onDone={handleBack} onSwitch={openBilling} />;
   }
 
   if (view === 'order') {
@@ -153,12 +153,12 @@ export default function CashierOrderPage() {
           onBack={handleBack}
           onOpenPalette={() => setPaletteOpen(true)}
           actions={[
-            { id: 'quick', label: 'Quick Add', Icon: Command, tone: 'dark', title: 'Quick add (Ctrl+K)', onClick: () => setPaletteOpen(true) },
+            { id: 'quick', label: 'Quick add', Icon: Command, tone: 'light', title: 'Quick add (Ctrl+K)', onClick: () => setPaletteOpen(true) },
             {
               id: 'bill',
               label: 'Bill',
               Icon: ReceiptText,
-              tone: 'success',
+              tone: 'dark',
               hidden: !activeOrderId,
               onClick: () => {
                 if (useCartStore.getState().items.length > 0 && !window.confirm('Discard the new items in the cart?')) return;
@@ -187,8 +187,7 @@ export default function CashierOrderPage() {
     <div className="flex h-full flex-col overflow-hidden bg-white">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 pt-4 sm:px-6">
         <div className="flex items-center gap-3">
-          <span className="h-9 w-1 rounded-full bg-orange-600" />
-          <h1 className="text-2xl font-extrabold text-slate-900">Take Order</h1>
+          <h1 className="text-2xl font-bold text-slate-900">Take order</h1>
         </div>
         <KioskClock />
       </div>

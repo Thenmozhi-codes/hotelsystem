@@ -36,10 +36,10 @@ const parseSearch = (text) => {
 
 const NAV_TONES = {
   dark: 'bg-slate-900 text-white hover:bg-slate-800',
-  light: 'bg-slate-100 text-slate-700 hover:bg-slate-200',
-  dangerSoft: 'border-2 border-danger/50 bg-white text-danger hover:bg-danger/10',
-  primary: 'bg-primary text-white hover:bg-primary-hover',
-  success: 'bg-success text-white hover:brightness-110',
+  light: 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
+  dangerSoft: 'border border-danger/40 bg-white text-danger hover:bg-danger/10',
+  primary: 'bg-accent text-slate-900 hover:brightness-95',
+  success: 'bg-slate-900 text-white hover:bg-slate-800',
   danger: 'bg-danger text-white hover:brightness-110',
   warning: 'bg-warning text-white hover:brightness-110',
 };
@@ -52,8 +52,8 @@ function NavButton({ label, Icon, tone = 'light', onClick, disabled, active, tit
       disabled={disabled}
       title={title ?? label}
       aria-pressed={active}
-      className={`flex h-12 min-w-0 cursor-pointer select-none items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-bold shadow-xs transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${
-        active ? 'bg-danger text-white ring-4 ring-danger/30' : NAV_TONES[tone]
+      className={`flex h-12 min-w-0 cursor-pointer select-none items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold transition-colors active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${
+        active ? 'bg-danger text-white ring-2 ring-danger/30' : NAV_TONES[tone]
       }`}
     >
       <Icon size={20} className="shrink-0" />
@@ -69,41 +69,41 @@ const MenuTile = memo(function MenuTile({ item, mode, active, stockMode, onPick,
   const available = !!item.is_available;
   const photo = compact ? null : getMenuItemImage(item);
 
-  let tone = 'border-slate-200 bg-white hover:border-primary/60';
-  if (qty > 0) tone = 'border-primary bg-primary/10';
+  let tone = 'border-slate-200 bg-white hover:border-slate-400';
+  if (qty > 0) tone = 'border-accent bg-accent/10';
   if (!available) tone = 'border-slate-200 bg-slate-100 opacity-60';
-  if (stockMode) tone = `border-dashed border-danger/70 ${available ? 'bg-white' : 'bg-slate-100'}`;
+  if (stockMode) tone = `border-dashed border-danger/60 ${available ? 'bg-white' : 'bg-slate-100'}`;
 
   return (
     <button
       type="button"
       onClick={() => onPick(item)}
       disabled={!stockMode && !available}
-      className={`relative flex min-h-0 min-w-0 cursor-pointer select-none flex-col justify-between overflow-hidden rounded-xl border-2 p-2 text-left shadow-xs transition active:scale-95 disabled:cursor-not-allowed ${tone} ${
-        active ? 'z-10 scale-[1.03] ring-4 ring-primary/40' : ''
+      className={`relative flex min-h-0 min-w-0 cursor-pointer select-none flex-col justify-between overflow-hidden rounded-xl border-2 p-2 text-left transition-colors active:scale-[0.97] disabled:cursor-not-allowed ${tone} ${
+        active ? 'z-10 ring-2 ring-slate-900 ring-offset-2' : ''
       }`}
     >
       {photo && <img src={photo} alt={item.item_name} loading="lazy" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = getMenuItemFallbackImage(item); }} className="absolute inset-0 h-full w-full object-cover" />}
       <div className="relative flex shrink-0 items-center gap-1.5">
         <FoodTypeMark type={item.food_type} size={14} />
-        {item.item_code && <span className={`truncate font-mono text-xs font-semibold ${photo ? 'rounded bg-black/60 px-1.5 py-0.5 text-white' : 'text-slate-400'}`}>{item.item_code}</span>}
-        {photo && <span className="ml-auto rounded bg-black/70 px-1.5 py-0.5 text-sm font-extrabold text-orange-300">{formatPriceShort(getUnitPrice(item, mode))}</span>}
+        {item.item_code && <span className={`truncate text-xs font-semibold tabular-nums ${photo ? 'rounded bg-white/90 px-1.5 py-0.5 text-slate-600' : 'text-slate-400'}`}>{item.item_code}</span>}
+        {photo && <span className="ml-auto rounded-md bg-white px-1.5 py-0.5 text-sm font-bold text-slate-900 shadow-xs">{formatPriceShort(getUnitPrice(item, mode))}</span>}
         {qty > 0 && (
-          <span className={`${photo ? '' : 'ml-auto '}flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold text-white`}>×{qty}</span>
+          <span className={`${photo ? '' : 'ml-auto '}flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-bold text-slate-900`}>×{qty}</span>
         )}
-        {photo && !available && <span className="rounded bg-danger px-1.5 py-0.5 text-xs font-bold text-white">OUT</span>}
+        {photo && !available && <span className="rounded bg-danger px-1.5 py-0.5 text-xs font-semibold text-white">Out</span>}
       </div>
       {photo ? (
-        <div className="relative -mx-2 -mb-2 mt-auto bg-black/75 px-2 py-1.5">
-          <p className="line-clamp-2 text-[15px] font-bold leading-tight text-white">{item.item_name}</p>
+        <div className="relative -mx-2 -mb-2 mt-auto bg-slate-900/90 px-2 py-1.5">
+          <p className="line-clamp-2 text-[15px] font-semibold leading-tight text-white">{item.item_name}</p>
           {stockMode && available && <PackageX size={14} className="absolute right-2 top-2 text-red-300" />}
         </div>
       ) : (
         <>
-          <p className="min-h-0 flex-1 overflow-hidden py-0.5 text-base font-bold leading-tight text-slate-900 line-clamp-3">{item.item_name}</p>
+          <p className="min-h-0 flex-1 overflow-hidden py-0.5 text-base font-semibold leading-tight text-slate-900 line-clamp-3">{item.item_name}</p>
           <div className="flex shrink-0 items-center justify-between gap-1">
-            <span className="text-base font-extrabold text-primary">{formatPriceShort(getUnitPrice(item, mode))}</span>
-            {!available && <span className="rounded bg-danger px-1.5 py-0.5 text-xs font-bold text-white">OUT</span>}
+            <span className="text-base font-bold tabular-nums text-slate-900">{formatPriceShort(getUnitPrice(item, mode))}</span>
+            {!available && <span className="rounded bg-danger px-1.5 py-0.5 text-xs font-semibold text-white">Out</span>}
             {stockMode && available && <PackageX size={14} className="text-danger" />}
           </div>
         </>
@@ -141,12 +141,12 @@ function CategoryRail({ categories, menu, activeCategory, onSelect }) {
               type="button"
               onClick={() => onSelect(cat.id)}
               style={{ height: CAT_H }}
-              className={`flex shrink-0 cursor-pointer flex-col items-center justify-center rounded-xl px-1 text-center transition active:scale-95 ${
-                active ? 'bg-slate-900 text-white shadow-md' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              className={`flex shrink-0 cursor-pointer flex-col items-center justify-center rounded-lg border px-1 text-center transition-colors active:scale-95 ${
+                active ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
               }`}
             >
-              <span className="line-clamp-2 text-sm font-bold leading-tight">{cat.name}</span>
-              <span className={`text-xs font-semibold ${active ? 'text-white/70' : 'text-slate-400'}`}>{count}</span>
+              <span className="line-clamp-2 text-sm font-semibold leading-tight">{cat.name}</span>
+              <span className={`text-xs font-medium ${active ? 'text-white/60' : 'text-slate-400'}`}>{count}</span>
             </button>
           );
         })}
@@ -158,7 +158,7 @@ function CategoryRail({ categories, menu, activeCategory, onSelect }) {
             aria-label="Previous categories"
             disabled={current === 0}
             onClick={() => setPage(current - 1)}
-            className="flex h-11 flex-1 cursor-pointer items-center justify-center rounded-xl bg-slate-900 text-white transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
+            className="flex h-11 flex-1 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-800 transition-colors hover:bg-slate-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
           >
             <ChevronUp size={20} />
           </button>
@@ -167,7 +167,7 @@ function CategoryRail({ categories, menu, activeCategory, onSelect }) {
             aria-label="Next categories"
             disabled={current >= pages - 1}
             onClick={() => setPage(current + 1)}
-            className="flex h-11 flex-1 cursor-pointer items-center justify-center rounded-xl bg-slate-900 text-white transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
+            className="flex h-11 flex-1 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-800 transition-colors hover:bg-slate-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
           >
             <ChevronDown size={20} />
           </button>
@@ -186,7 +186,7 @@ function PageBar({ page, pages, total, onPage }) {
         type="button"
         onClick={() => onPage(page - 1)}
         disabled={page === 0}
-        className="flex h-12 min-w-28 cursor-pointer items-center justify-center gap-1 rounded-xl bg-slate-900 px-4 text-sm font-bold text-white transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
+        className="flex h-12 min-w-28 cursor-pointer items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
       >
         <ChevronLeft size={20} /> Prev
       </button>
@@ -200,7 +200,7 @@ function PageBar({ page, pages, total, onPage }) {
                 type="button"
                 aria-label={`Page ${i + 1}`}
                 onClick={() => onPage(i)}
-                className={`h-2.5 cursor-pointer rounded-full transition-all ${i === page ? 'w-6 bg-primary' : 'w-2.5 bg-slate-300 hover:bg-slate-400'}`}
+                className={`h-2.5 cursor-pointer rounded-full transition-all ${i === page ? 'w-6 bg-slate-900' : 'w-2.5 bg-slate-300 hover:bg-slate-400'}`}
               />
             ))
           ) : (
@@ -209,7 +209,7 @@ function PageBar({ page, pages, total, onPage }) {
         </div>
         <p className="max-w-full truncate text-sm font-semibold text-slate-500">
           Page {page + 1} / {pages} · {total} item{total === 1 ? '' : 's'}
-          <span className="ml-2 hidden text-slate-400 xl:inline">↑↓←→ select · Enter add · 3*12 qty · PgUp/PgDn page · Esc clear</span>
+          <span className="ml-2 hidden text-slate-400 2xl:inline">↑↓←→ select · Enter add · 3*12 qty · PgUp/PgDn page · Esc clear</span>
         </p>
       </div>
 
@@ -217,7 +217,7 @@ function PageBar({ page, pages, total, onPage }) {
         type="button"
         onClick={() => onPage(page + 1)}
         disabled={page >= pages - 1}
-        className="flex h-12 min-w-28 cursor-pointer items-center justify-center gap-1 rounded-xl bg-slate-900 px-4 text-sm font-bold text-white transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
+        className="flex h-12 min-w-28 cursor-pointer items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
       >
         Next <ChevronRight size={20} />
       </button>
@@ -254,7 +254,7 @@ export default function CashierMenuPanel({ menu, categories, selectedTable, onBa
   const railCategories = useMemo(() => {
     if (popular.length === 0) return categories;
     const [first, ...rest] = categories;
-    return [first, { id: 'popular', name: '⭐ Popular', count: popular.length }, ...rest];
+    return [first, { id: 'popular', name: 'Popular', count: popular.length }, ...rest];
   }, [categories, popular.length]);
   const [softKeyboard, setSoftKeyboard] = useState(false); // on-screen keyboard only when the search box is tapped
 
@@ -385,7 +385,7 @@ export default function CashierMenuPanel({ menu, categories, selectedTable, onBa
     ...(allowStock
       ? [{ id: 'stock', label: stockMode ? 'Stock ON' : 'Stock', Icon: PackageX, tone: 'light', active: stockMode, title: 'Tap items to mark them out of stock / back in stock', onClick: () => { setStockMode((on) => !on); focusSearch(); } }]
       : []),
-    { id: 'clear', label: clearArmed ? 'Tap again' : 'Clear Cart', Icon: Trash2, tone: clearArmed ? 'danger' : 'dangerSoft', disabled: cartCount === 0, onClick: () => { tapClear(() => useCartStore.getState().clear()); focusSearch(); } },
+    { id: 'clear', label: clearArmed ? 'Tap again' : 'Clear cart', Icon: Trash2, tone: clearArmed ? 'danger' : 'dangerSoft', disabled: cartCount === 0, onClick: () => { tapClear(() => useCartStore.getState().clear()); focusSearch(); } },
   ];
 
   return (
@@ -412,10 +412,10 @@ export default function CashierMenuPanel({ menu, categories, selectedTable, onBa
               onKeyDown={handleSearchKeyDown}
               onPointerDown={handleSearchPointerDown}
               onBlur={() => setSoftKeyboard(false)}
-              className="h-12 w-full rounded-xl border border-transparent bg-slate-100 pl-10 pr-24 text-base font-semibold outline-none transition focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/20"
+              className="h-12 w-full rounded-lg border border-slate-200 bg-slate-50 pl-10 pr-24 text-base font-medium outline-none transition placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:ring-2 focus:ring-accent/30"
             />
             <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1.5">
-              {parsed.qty > 1 && <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-white">×{parsed.qty}</span>}
+              {parsed.qty > 1 && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-slate-900">×{parsed.qty}</span>}
               {searchQuery && (
                 <button
                   type="button"
@@ -433,21 +433,21 @@ export default function CashierMenuPanel({ menu, categories, selectedTable, onBa
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <div className="flex h-12 overflow-hidden rounded-xl border border-slate-200 bg-white" role="group" aria-label="Veg filter">
+            <div className="flex h-12 overflow-hidden rounded-lg border border-slate-200 bg-white" role="group" aria-label="Veg filter">
               {[['all', 'All'], ['veg', 'Veg'], ['non_veg', 'Non-veg']].map(([id, label]) => (
-                <button key={id} type="button" onClick={() => { setDiet(id); setPage(0); }} className={`cursor-pointer px-3 text-sm font-bold ${diet === id ? (id === 'veg' ? 'bg-green-600 text-white' : id === 'non_veg' ? 'bg-red-600 text-white' : 'bg-slate-900 text-white') : 'text-slate-600'}`}>{label}</button>
+                <button key={id} type="button" onClick={() => { setDiet(id); setPage(0); }} className={`cursor-pointer px-3 text-sm font-semibold ${diet === id ? (id === 'veg' ? 'bg-green-600 text-white' : id === 'non_veg' ? 'bg-red-600 text-white' : 'bg-slate-900 text-white') : 'text-slate-600 hover:bg-slate-50'}`}>{label}</button>
               ))}
             </div>
-            <button type="button" aria-label={compact ? 'Show photos' : 'Compact tiles'} title={compact ? 'Show photos' : 'Compact tiles'} onClick={() => { const next = !compact; setCompact(next); writePref('pos.menuCompact', next ? '1' : '0'); setPage(0); }} className={`flex h-12 w-12 cursor-pointer items-center justify-center rounded-xl border ${compact ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700'}`}>
+            <button type="button" aria-label={compact ? 'Show photos' : 'Compact tiles'} title={compact ? 'Show photos' : 'Compact tiles'} onClick={() => { const next = !compact; setCompact(next); writePref('pos.menuCompact', next ? '1' : '0'); setPage(0); }} className={`flex h-12 w-12 cursor-pointer items-center justify-center rounded-lg border ${compact ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700'}`}>
               {compact ? <ImageIcon size={20} /> : <LayoutList size={20} />}
             </button>
             {slimNav && actions.filter((a) => !a.hidden).map(({ id, label, Icon, title, onClick }) => (
-              <button key={id} type="button" title={title} onClick={() => { onClick(); focusSearch(); }} className="flex h-12 cursor-pointer items-center gap-2 rounded-xl bg-slate-900 px-4 text-base font-bold text-white active:scale-95">
+              <button key={id} type="button" title={title} onClick={() => { onClick(); focusSearch(); }} className="flex h-12 cursor-pointer items-center gap-2 rounded-lg bg-slate-900 px-4 text-base font-semibold text-white active:scale-95">
                 <Icon size={18} /> {label}
               </button>
             ))}
-            {mode === 'dinein' && selectedTable && <Badge tone="primary" className="px-4 py-3 text-base">Table {selectedTable.table_no}</Badge>}
-            {mode === 'takeaway' && <Badge tone="success" className="px-4 py-3 text-base">Takeaway</Badge>}
+            {mode === 'dinein' && selectedTable && <Badge tone="primary" className="px-3.5 py-2.5 text-base">Table {selectedTable.table_no}</Badge>}
+            {mode === 'takeaway' && <Badge tone="success" className="px-3.5 py-2.5 text-base">Takeaway</Badge>}
           </div>
         </div>
       </div>
@@ -457,8 +457,8 @@ export default function CashierMenuPanel({ menu, categories, selectedTable, onBa
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           {stockMode && (
-            <div className="shrink-0 bg-danger px-3 py-2 text-center text-sm font-bold text-white">
-              Stock mode: tap an item to mark it out of stock / restore it. Tap "Stock mode ON" again to go back to ordering.
+            <div className="shrink-0 bg-danger px-3 py-2 text-center text-sm font-semibold text-white">
+              Stock mode: tap an item to mark it out of stock or bring it back. Tap "Stock ON" again to return to ordering.
             </div>
           )}
 
@@ -473,7 +473,7 @@ export default function CashierMenuPanel({ menu, categories, selectedTable, onBa
                   <MenuTile key={item.id} item={item} mode={mode} active={current * perPage + i === focusIdx} stockMode={stockMode} onPick={handlePick} compact={compact} />
                 ))}
                 {Array.from({ length: Math.max(0, perPage - visible.length) }, (_, i) => (
-                  <div key={`empty-${i}`} className="rounded-xl border-2 border-dashed border-slate-200/70" />
+                  <div key={`empty-${i}`} className="rounded-xl border border-dashed border-slate-200" />
                 ))}
               </div>
             )}

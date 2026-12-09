@@ -38,16 +38,17 @@ export default function CashierBillingPage() {
   const selected = orders.find((o) => o.id === selectedId) ?? null;
 
   return (
-    <div className="h-full min-h-[520px] flex flex-col md:flex-row overflow-hidden gap-4 lg:gap-6">
+    <div className="flex h-full min-h-[520px] flex-col gap-4 overflow-hidden md:flex-row">
       <ActiveOrderList orders={orders} tableById={tableById} userId={user?.id} selectedId={selected?.id ?? null} onSelect={setSelectedId} />
 
-      <div className="flex-1 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden relative">
+      <div className="relative flex flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
         {selected ? (
-          <BillingScreen orderId={selected.id} tables={tables} userId={user?.id} onDone={() => setSelectedId(null)} />
+          <BillingScreen orderId={selected.id} tables={tables} userId={user?.id} onDone={() => setSelectedId(null)} onSwitch={setSelectedId} />
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center text-slate-400">
-            <Banknote size={64} className="mb-4 opacity-20" />
-            <p className="text-xl font-medium">Select an order</p>
+          <div className="flex flex-1 flex-col items-center justify-center text-slate-400">
+            <Banknote size={48} strokeWidth={1.5} className="mb-3" />
+            <p className="text-lg font-semibold text-slate-600">Select an order</p>
+            <p className="text-sm">Pick an open order on the left to bill it.</p>
           </div>
         )}
       </div>

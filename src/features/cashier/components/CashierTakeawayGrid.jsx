@@ -1,11 +1,11 @@
-import { Package, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import Badge from '../../../shared/ui/Badge';
 
 export default function CashierTakeawayGrid({ orders, onNew, onOpen }) {
   return (
     <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-      <div className="mb-6">
-        <h2 className="text-2xl font-semibold text-slate-900">Takeaway Orders</h2>
+      <div className="mb-5">
+        <h2 className="text-xl font-semibold text-slate-900">Takeaway orders</h2>
         <p className="text-sm text-slate-500">{orders.length} open order{orders.length === 1 ? '' : 's'}</p>
       </div>
 
@@ -13,10 +13,10 @@ export default function CashierTakeawayGrid({ orders, onNew, onOpen }) {
         <button
           type="button"
           onClick={onNew}
-          className="flex h-36 cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl bg-gradient-to-br from-primary to-primary-hover p-4 text-base font-semibold text-white shadow-lg shadow-primary/30 transition-all hover:shadow-xl active:scale-[0.98]"
+          className="flex h-36 cursor-pointer flex-col items-center justify-center gap-2.5 rounded-xl bg-accent p-4 text-base font-semibold text-slate-900 transition hover:brightness-95 active:scale-[0.98]"
         >
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/15"><Package size={24} /></span>
-          New Takeaway
+          <Plus size={28} strokeWidth={2.2} />
+          New takeaway
         </button>
 
         {orders.map((order) => (
@@ -24,16 +24,16 @@ export default function CashierTakeawayGrid({ orders, onNew, onOpen }) {
             key={order.id}
             type="button"
             onClick={() => onOpen(order.id)}
-            className="flex h-36 cursor-pointer flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md active:scale-[0.98]"
+            className="flex h-36 cursor-pointer flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 text-left transition-colors hover:border-slate-400 active:scale-[0.98]"
           >
             <div>
               <div className="mb-2 flex items-center justify-between gap-2">
-                <h3 className="font-display text-xl font-semibold text-slate-900">#{order.order_number}</h3>
-                <Badge tone="primary" className="uppercase">{order.status}</Badge>
+                <h3 className="text-xl font-semibold tabular-nums text-slate-900">#{order.order_number}</h3>
+                <Badge tone="primary" className="capitalize">{order.status}</Badge>
               </div>
-              <p className="text-xs text-slate-500">{order.items?.length || 0} items</p>
+              <p className="text-sm text-slate-500">{order.items?.length || 0} items</p>
             </div>
-            <span className="flex items-center gap-1 text-xs font-bold text-primary"><Plus size={13} /> Add more items</span>
+            <span className="flex items-center gap-1 text-sm font-semibold text-slate-700"><Plus size={14} /> Add more items</span>
           </button>
         ))}
       </div>

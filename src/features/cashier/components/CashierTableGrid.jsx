@@ -16,5 +16,5 @@ export default function CashierTableGrid({ tables, userId, onOpen }) {
     }),
     [tables, orders]
   );
-  return <TableGrid rows={rows} userId={userId} onSelect={onOpen} summary />;
+  return <TableGrid rows={rows} userId={userId} onSelect={onOpen} />;
 }

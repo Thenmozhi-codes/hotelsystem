@@ -11,3 +11,11 @@ export const createKot = (orderId, orderItemIds) =>
 export const deleteOrderItem = (orderId, itemId) => api.delete(`/orders/${orderId}/items/${itemId}`);
 export const patchItemPrice = (orderId, itemId, newPrice) =>
   api.patch(`/orders/${orderId}/items/${itemId}/price`, { new_price: newPrice });
+
+/** Moves every item of `sourceOrderId` onto `orderId` and closes the source order (its table becomes free). */
+export const mergeOrders = async (orderId, sourceOrderId) =>
+  (await api.post(`/orders/${orderId}/merge`, { source_order_id: sourceOrderId })).data.data;
+
+/** Moves the chosen items onto a new order for the same table (or takeaway) so they can be billed and paid separately. */
+export const splitOrder = async (orderId, orderItemIds) =>
+  (await api.post(`/orders/${orderId}/split`, { order_item_ids: orderItemIds })).data.data;

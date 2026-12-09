@@ -9,7 +9,9 @@ import {
   deleteOrderItem,
   fetchActiveOrders,
   fetchOrder,
+  mergeOrders,
   patchItemPrice,
+  splitOrder,
 } from './api';
 
 export const useActiveOrders = () =>
@@ -71,5 +73,35 @@ export function useUpdateItemPrice(orderId) {
     onSuccess: () => toast.success('Price updated'),
     onError: (err) => toast.error(apiErrorMessage(err, 'Error updating price')),
     onSettled: () => queryClient.invalidateQueries({ queryKey: qk.orders.all }),
+  });
+}
+
+/** Merge another open order into `orderId`. vars: sourceOrderId */
+export function useMergeOrders(orderId) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (sourceOrderId) => mergeOrders(orderId, sourceOrderId),
+    onSuccess: () => toast.success('Tables merged into one bill'),
+    onError: (err) => toast.error(apiErrorMessage(err, 'Error merging tables')),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: qk.orders.all });
+      queryClient.invalidateQueries({ queryKey: qk.tables.all });
+      queryClient.invalidateQueries({ queryKey: qk.kots.all });
+    },
+  });
+}
+
+/** Move the chosen items of `orderId` to a new bill. vars: array of order item ids. Resolves to the new order. */
+export function useSplitOrder(orderId) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (orderItemIds) => splitOrder(orderId, orderItemIds),
+    onSuccess: () => toast.success('Bill split'),
+    onError: (err) => toast.error(apiErrorMessage(err, 'Error splitting bill')),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: qk.orders.all });
+      queryClient.invalidateQueries({ queryKey: qk.tables.all });
+      queryClient.invalidateQueries({ queryKey: qk.kots.all });
+    },
   });
 }

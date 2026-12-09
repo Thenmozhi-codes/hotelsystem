@@ -6,7 +6,14 @@ import KotColumn from './components/KotColumn';
 import StockModal from './components/StockModal';
 import { useActiveKots, useKitchenAlerts, useUpdateItemStatus, useUpdateKotStatus } from './hooks';
 import { useKitchenStore } from './store';
-import { COLUMNS, groupKotsByStatus } from './utils';
+import { groupKotsByStatus } from './utils';
+
+// The three stages, left to right. Colour is only the dot next to each title.
+const STAGES = [
+  { status: 'pending', title: 'New orders', empty: 'No new orders', dot: 'bg-slate-400' },
+  { status: 'preparing', title: 'Preparing', empty: 'Nothing in prep', dot: 'bg-st-occupied' },
+  { status: 'ready', title: 'Ready to serve', empty: 'Nothing waiting for pickup', dot: 'bg-st-free' },
+];
 
 export default function KitchenPage() {
   const { data: kots = [], isPending, isError, refetch } = useActiveKots();
@@ -60,51 +67,56 @@ export default function KitchenPage() {
     return Object.entries(totals).sort((a, b) => b[1] - a[1]);
   }, [kots]);
 
-  if (isPending) return <div className="flex h-full items-center justify-center bg-slate-900 p-8 text-lg font-semibold text-slate-300">Loading kitchen display…</div>;
+  if (isPending) return <div className="flex h-full items-center justify-center bg-slate-50 p-8 text-lg font-semibold text-slate-500">Loading kitchen display…</div>;
 
   if (isError) {
     return (
-      <div className="flex h-full items-center justify-center bg-slate-900 p-8 text-center text-lg text-slate-300">
+      <div className="flex h-full items-center justify-center bg-slate-50 p-8 text-center text-lg text-slate-600">
         Couldn't load the kitchen queue.{' '}
         <button onClick={() => refetch()} className="text-primary font-bold underline">Retry</button>
       </div>
     );
   }
 
+  const toolBtn = 'flex h-11 cursor-pointer items-center gap-2 rounded-lg border px-3.5 text-sm font-semibold transition-colors active:scale-95';
+
   return (
-    <div className="relative flex h-full flex-col overflow-hidden bg-slate-900 p-4">
-      <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-white">
-          <ChefHat size={28} className="text-orange-400" /> Kitchen
+    <div className="relative flex h-full flex-col overflow-hidden bg-slate-50 p-4">
+      <div className="flex shrink-0 flex-wrap items-center gap-3">
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900">
+          <ChefHat size={26} className="text-slate-400" /> Kitchen
         </h1>
-        <div aria-label="To cook" className="order-last flex w-full items-center gap-2 overflow-x-auto md:order-none md:w-auto md:min-w-0 md:flex-1">
-          {toCook.map(([name, qty]) => (
-            <span key={name} className="flex items-center gap-2 whitespace-nowrap rounded-full bg-white/10 py-1 pl-3 pr-1 text-base font-bold text-white">
-              {name}
-              <span className="flex h-8 min-w-8 items-center justify-center rounded-full bg-orange-500 px-2 font-extrabold tabular-nums">{qty}</span>
-            </span>
-          ))}
-        </div>
+
         <div className="ml-auto flex items-center gap-2">
           <button
+            type="button"
             onClick={toggleSound}
             aria-pressed={soundOn}
-            className={`flex h-12 cursor-pointer items-center gap-2 rounded-xl border px-4 font-bold active:scale-95 ${soundOn ? 'border-white/20 bg-white/10 text-white' : 'border-red-400/60 bg-red-500/15 text-red-200'}`}
+            className={`${toolBtn} ${soundOn ? 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50' : 'border-danger/40 bg-danger/10 text-danger'}`}
           >
-            {soundOn ? <Volume2 size={20} /> : <VolumeX size={20} />}
+            {soundOn ? <Volume2 size={18} /> : <VolumeX size={18} />}
             <span className="hidden sm:inline">{soundOn ? 'Sound on' : 'Muted'}</span>
           </button>
-          <button
-            onClick={openStockModal}
-            className="flex h-12 cursor-pointer items-center gap-2 rounded-xl bg-white px-5 font-bold text-slate-800 shadow-sm transition-colors hover:bg-orange-50 active:scale-95"
-          >
-            <Package size={20} /> Manage Stock
+          <button type="button" onClick={openStockModal} className={`${toolBtn} border-slate-200 bg-white text-slate-700 hover:bg-slate-50`}>
+            <Package size={18} /> Manage stock
           </button>
         </div>
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto pb-8 md:grid-cols-3 md:overflow-hidden md:pb-0">
-        {COLUMNS.map((column) => (
+      {toCook.length > 0 && (
+        <div aria-label="To cook" className="mt-3 flex shrink-0 items-center gap-2 overflow-x-auto pb-0.5">
+          <span className="shrink-0 text-sm font-semibold text-slate-500">To cook</span>
+          {toCook.map(([name, qty]) => (
+            <span key={name} className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-slate-200 bg-white py-1 pl-3 pr-1.5 text-[15px] font-semibold text-slate-800">
+              {name}
+              <span className="flex h-7 min-w-7 items-center justify-center rounded-md bg-slate-900 px-1.5 text-sm font-semibold tabular-nums text-white">{qty}</span>
+            </span>
+          ))}
+        </div>
+      )}
+
+      <div className="mt-3 grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto pb-4 md:grid-cols-3 md:overflow-hidden md:pb-0">
+        {STAGES.map((column) => (
           <KotColumn
             key={column.status}
             column={column}

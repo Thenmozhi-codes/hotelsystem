@@ -8,31 +8,32 @@ import CashierHeader from '../features/cashier/components/CashierHeader';
 import KioskClock from '../shared/ui/KioskClock';
 import PageTransition from '../shared/ui/PageTransition';
 
-function Tile({ label, Icon, primary, active, hint, onClick, disabled }) {
-  const look = primary
-    ? 'border-transparent bg-gradient-to-b from-orange-600 to-orange-700 text-white shadow-md hover:brightness-110'
-    : active
-      ? 'border-orange-600 bg-orange-50 text-orange-700 shadow-sm'
-      : 'border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50';
+function Tile({ label, Icon, active, hint, onClick, disabled, danger }) {
+  const look = active
+    ? 'bg-slate-900 text-white'
+    : danger
+      ? 'text-slate-600 hover:bg-danger/10 hover:text-danger'
+      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900';
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
+      aria-current={active ? 'page' : undefined}
       title={hint ? `${label} (${hint})` : label}
-      className={`relative flex h-[58px] min-w-[5.2rem] shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border px-3 transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${look}`}
+      className={`relative flex h-[58px] min-w-[5.2rem] shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl px-3 transition-colors active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${look}`}
     >
-      <Icon size={20} strokeWidth={2.2} />
-      <span className="text-[11px] font-bold leading-none">{label}</span>
-      {hint && <span className="absolute right-1 top-0.5 hidden text-[9px] font-bold opacity-60 lg:block">{hint}</span>}
+      <Icon size={20} strokeWidth={2} className={active ? 'text-accent' : ''} />
+      <span className="text-xs font-semibold leading-none">{label}</span>
+      {hint && <span className={`absolute right-1.5 top-1 hidden text-[10px] font-semibold lg:block ${active ? 'text-white/50' : 'text-slate-300'}`}>{hint}</span>}
     </button>
   );
 }
 
 const TITLES = {
-  '/cashier': 'Pending Orders',
-  '/cashier/take-order': 'Take Order',
-  '/cashier/history': 'Invoice History',
+  '/cashier': 'Pending orders',
+  '/cashier/take-order': 'Take order',
+  '/cashier/history': 'Invoice history',
 };
 
 /**
@@ -65,7 +66,7 @@ export default function CashierLayout() {
   }, [go]);
 
   return (
-    <div className="flex h-screen w-full flex-col overflow-hidden bg-white">
+    <div className="flex h-screen w-full flex-col overflow-hidden bg-slate-50">
       <CashierHeader />
 
       {!isOrder && (
@@ -75,13 +76,12 @@ export default function CashierLayout() {
               <button
                 type="button"
                 onClick={() => navigate(-1)}
-                className="flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 shadow-sm active:scale-95 hover:bg-slate-50"
+                className="flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition-colors active:scale-95 hover:bg-slate-50"
               >
                 <ArrowLeft size={18} /> Back
               </button>
             )}
-            <span className="h-9 w-1 shrink-0 rounded-full bg-orange-600" />
-            <h1 className="truncate text-2xl font-extrabold leading-tight text-slate-900">{title}</h1>
+            <h1 className="truncate text-2xl font-bold leading-tight text-slate-900">{title}</h1>
           </div>
           <KioskClock />
         </div>
@@ -93,15 +93,15 @@ export default function CashierLayout() {
         </PageTransition>
       </main>
 
-      <nav className="shrink-0 overflow-x-auto border-t border-slate-200 bg-white px-3 py-2.5 shadow-[0_-4px_14px_rgba(60,40,20,0.06)]" aria-label="Cashier shortcuts">
+      <nav className="shrink-0 overflow-x-auto border-t border-slate-200 bg-white px-3 py-2" aria-label="Cashier shortcuts">
         <div className="mx-auto flex w-max items-center gap-2">
-          <Tile label="Pending" Icon={ReceiptText} hint="F1" primary={isHome} onClick={go.billing} />
-          <Tile label="Take Order" Icon={Utensils} hint="F2" primary={isOrder} onClick={go.order} />
-          <Tile label="History" Icon={History} hint="F3" primary={pathname === '/cashier/history'} onClick={go.history} />
+          <Tile label="Pending" Icon={ReceiptText} hint="F1" active={isHome} onClick={go.billing} />
+          <Tile label="Take order" Icon={Utensils} hint="F2" active={isOrder} onClick={go.order} />
+          <Tile label="History" Icon={History} hint="F3" active={pathname === '/cashier/history'} onClick={go.history} />
           <span className="mx-1 h-9 w-px bg-slate-200" />
           <Tile label="Refresh" Icon={RefreshCw} onClick={() => { queryClient.invalidateQueries(); toast.success('Refreshed'); }} />
-          <Tile label="Full" Icon={Maximize} onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())} />
-          <Tile label="Log out" Icon={LogOut} onClick={logout} />
+          <Tile label="Full screen" Icon={Maximize} onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())} />
+          <Tile label="Log out" Icon={LogOut} danger onClick={logout} />
         </div>
       </nav>
     </div>

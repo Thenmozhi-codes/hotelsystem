@@ -80,6 +80,29 @@ export function handle(method, url, body, params) {
       return o;
     }
     const o = find(orders, a);
+    const freeTable = (order) => {
+      const t = find(tables, order.table_id);
+      if (t && !open().some((x) => x.table_id === t.id)) Object.assign(t, { status: 'available', current_order_id: null, active_sessions: 0 });
+    };
+    if (method === 'post' && b === 'merge') {
+      const src = find(orders, body.source_order_id);
+      src.items.forEach((i) => { i.order_id = o.id; });
+      o.items.push(...src.items);
+      src.items = [];
+      src.status = 'merged';
+      total(src); total(o);
+      freeTable(src);
+      return o;
+    }
+    if (method === 'post' && b === 'split') {
+      const moved = o.items.filter((i) => body.order_item_ids.includes(i.id));
+      const n = { ...o, id: id(), order_number: `ORD-${seq}`, status: 'active', created_at: now(), items: moved, kots: [], invoice: null, invoice_id: null };
+      moved.forEach((i) => { i.order_id = n.id; });
+      o.items = o.items.filter((i) => !body.order_item_ids.includes(i.id));
+      total(o); total(n);
+      orders.push(n);
+      return n;
+    }
     if (method === 'post') addItems(o, body.items);
     if (method === 'delete') o.items = o.items.filter((i) => i.id !== Number(c));
     if (method === 'patch') { const i = find(o.items, c); i.unit_price = Number(body.new_price); i.total_price = i.unit_price * i.quantity; }
@@ -126,7 +149,7 @@ export function handle(method, url, body, params) {
         inv.payment_status = 'paid';
         const o = find(orders, inv.order_id); o.status = 'completed';
         const t = find(tables, o.table_id);
-        if (t) Object.assign(t, { status: 'available', current_order_id: null, active_sessions: 0 });
+        if (t && !open().some((x) => x.table_id === t.id)) Object.assign(t, { status: 'available', current_order_id: null, active_sessions: 0 });
       } else inv.payment_status = 'partial';
       return inv;
     }

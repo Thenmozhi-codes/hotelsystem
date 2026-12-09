@@ -2,20 +2,20 @@ import { useState } from 'react';
 import { INVOICE_TYPES, PAYMENT_MODES } from '../utils';
 
 const choiceClass = (active) =>
-  `min-h-11 px-3 py-2 rounded-xl font-semibold text-sm capitalize transition-all border-2 ${
-    active ? 'bg-primary text-white border-primary' : 'bg-white text-slate-600 border-slate-200 hover:border-primary/50'
+  `min-h-11 cursor-pointer px-3 py-2 rounded-lg font-semibold text-sm capitalize transition-colors border disabled:cursor-not-allowed disabled:opacity-50 ${
+    active ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
   }`;
 
 const Card = ({ title, children }) => (
   <div className="mb-3">
-    <h3 className="font-bold text-slate-800 mb-1.5 text-sm">{title}</h3>
+    <h3 className="mb-1.5 text-sm font-semibold text-slate-700">{title}</h3>
     {children}
   </div>
 );
 
 export function InvoiceTypeCard({ value, onChange }) {
   return (
-    <Card title="Invoice Type">
+    <Card title="Invoice type">
       <div className="flex gap-2 flex-wrap">
         {INVOICE_TYPES.map((t) => (
           <button key={t.value} onClick={() => onChange(t.value)} className={choiceClass(value === t.value)}>
@@ -49,13 +49,13 @@ export function DiscountCard({ type, value, onTypeChange, onValueChange, disable
 
       {custom && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl bg-slate-100 p-1">
+          <div className="inline-flex rounded-lg bg-slate-100 p-1">
             {[['fixed', '₹ Amount'], ['percentage', '% Percent']].map(([v, label]) => (
               <button
                 key={v}
                 disabled={disabled}
                 onClick={() => onTypeChange(v)}
-                className={`min-h-11 rounded-lg px-4 text-sm font-semibold ${type === v ? 'bg-white text-primary shadow-sm' : 'text-slate-600'}`}
+                className={`min-h-11 cursor-pointer rounded-md px-4 text-sm font-semibold ${type === v ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}`}
               >
                 {label}
               </button>
@@ -64,7 +64,7 @@ export function DiscountCard({ type, value, onTypeChange, onValueChange, disable
           <input
             type="number" inputMode="decimal" min="0" step="0.01" value={value || ''}
             onChange={(e) => onValueChange(parseFloat(e.target.value) || 0)}
-            className="h-12 w-32 rounded-xl border border-slate-300 px-3 text-base"
+            className="h-12 w-32 rounded-lg border border-slate-300 px-3 text-base tabular-nums focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-accent/30"
             placeholder={type === 'percentage' ? '%' : '₹'}
             disabled={disabled}
           />
@@ -76,7 +76,7 @@ export function DiscountCard({ type, value, onTypeChange, onValueChange, disable
 
 export function PaymentModeCard({ value, onChange, disabled }) {
   return (
-    <Card title="Payment Mode">
+    <Card title="Payment mode">
       <div className="flex gap-2 flex-wrap">
         {PAYMENT_MODES.map((m) => (
           <button key={m} onClick={() => onChange(m)} className={choiceClass(value === m)} disabled={disabled}>
