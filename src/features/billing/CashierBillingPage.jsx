@@ -47,7 +47,7 @@ export default function CashierBillingPage() {
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center text-slate-400">
             <Banknote size={64} className="mb-4 opacity-20" />
-            <p className="text-xl font-medium">Select an order to generate bill</p>
+            <p className="text-xl font-medium">Select an order</p>
           </div>
         )}
       </div>

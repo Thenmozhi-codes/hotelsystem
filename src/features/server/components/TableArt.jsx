@@ -5,7 +5,7 @@ import { useId } from 'react';
  * and a soft floor shadow. Square for halls, wide for 5+ seats, round for the garden.
  * `art` comes from STATUS[key].art. Children (table no. / seats) are overlaid on the tabletop.
  */
-export default function TableArt({ seats, round, art, children }) {
+export default function TableArt({ seats, round, art, height = 84, children }) {
   const uid = useId().replace(/:/g, '');
   const n = Math.max(1, Math.min(seats, 8));
   const wide = !round && n > 4;
@@ -79,7 +79,7 @@ export default function TableArt({ seats, round, art, children }) {
   }
 
   return (
-    <div className="relative mx-auto h-[88px] w-full">
+    <div className="relative mx-auto w-full" style={{ height }}>
       <svg viewBox={`0 0 ${box.w} ${box.h}`} className="h-full w-full overflow-visible" aria-hidden="true">
         <defs>
           <linearGradient id={gTop} x1="0" y1="0" x2="0" y2="1">
@@ -91,10 +91,10 @@ export default function TableArt({ seats, round, art, children }) {
             <stop offset="1" stopColor={art.chair[1]} />
           </linearGradient>
           <filter id={`sh${uid}`} x="-30%" y="-30%" width="160%" height="170%">
-            <feDropShadow dx="0" dy="2" stdDeviation="1.6" floodColor="#000" floodOpacity=".12" />
+            <feDropShadow dx="0" dy="2" stdDeviation="1.8" floodColor="#000" floodOpacity=".18" />
           </filter>
           <filter id={`big${uid}`} x="-30%" y="-30%" width="160%" height="190%">
-            <feDropShadow dx="0" dy="6" stdDeviation="4" floodColor="#000" floodOpacity=".14" />
+            <feDropShadow dx="0" dy="6" stdDeviation="4.5" floodColor="#000" floodOpacity=".18" />
           </filter>
         </defs>
         {chairs}

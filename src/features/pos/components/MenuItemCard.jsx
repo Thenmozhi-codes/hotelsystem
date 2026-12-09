@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { motion } from 'motion/react';
 import { PackageCheck, PackageX } from 'lucide-react';
-import { getImageUrl } from '../../../utils/imageUrl';
+import { getMenuItemFallbackImage, getMenuItemImage } from '../../../utils/menuItemImage';
 import { selectQuantityOf, useCartStore } from '../../cart/store';
 import { getUnitPrice } from '../../menu/utils';
 import { formatPriceShort } from '../utils';
@@ -31,7 +31,7 @@ const MenuItemCard = memo(function MenuItemCard({ item, mode, onToggleStock }) {
       >
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-gradient-to-br from-slate-100 to-slate-200">
           {item.image ? (
-            <img src={getImageUrl(item.image)} alt="" loading="lazy" className="h-full w-full object-cover" />
+            <img src={getMenuItemImage(item)} alt={item.item_name} loading="lazy" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = getMenuItemFallbackImage(item); }} className="h-full w-full object-cover" />
           ) : (
             <div className="flex h-full w-full items-center justify-center font-display text-5xl font-semibold text-slate-300">
               {item.item_name.charAt(0).toUpperCase()}

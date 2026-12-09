@@ -1,5 +1,7 @@
+import { getMenuItemFallbackImage, getMenuItemImage } from '../../../utils/menuItemImage';
+import { recordPick, readPref, usePopularItems, writePref } from '../../pos/popularity';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, PackageX, Search, Trash2, X } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ImageIcon, LayoutList, PackageX, Search, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import Badge from '../../../shared/ui/Badge';
 import { selectCartCount, selectQuantityOf, useCartStore } from '../../cart/store';
@@ -16,6 +18,7 @@ export const MENU_SEARCH_ID = 'pos-menu-search';
 // Kiosk grid: tiles are never smaller than this, and the grid picks the columns/rows that fit the screen.
 const TILE_MIN_W = 160;
 const TILE_MIN_H = 104;
+const TILE_MIN_H_COMPACT = 64;
 const GAP = 8;
 
 // Left category rail
@@ -61,9 +64,10 @@ function NavButton({ label, Icon, tone = 'light', onClick, disabled, active, tit
 
 // ───────────── Menu tile (one button) ─────────────
 
-const MenuTile = memo(function MenuTile({ item, mode, active, stockMode, onPick }) {
+const MenuTile = memo(function MenuTile({ item, mode, active, stockMode, onPick, compact }) {
   const qty = useCartStore(selectQuantityOf(item.id));
   const available = !!item.is_available;
+  const photo = compact ? null : getMenuItemImage(item);
 
   let tone = 'border-slate-200 bg-white hover:border-primary/60';
   if (qty > 0) tone = 'border-primary bg-primary/10';
@@ -79,19 +83,31 @@ const MenuTile = memo(function MenuTile({ item, mode, active, stockMode, onPick 
         active ? 'z-10 scale-[1.03] ring-4 ring-primary/40' : ''
       }`}
     >
-      <div className="flex shrink-0 items-center gap-1.5">
+      {photo && <img src={photo} alt={item.item_name} loading="lazy" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = getMenuItemFallbackImage(item); }} className="absolute inset-0 h-full w-full object-cover" />}
+      <div className="relative flex shrink-0 items-center gap-1.5">
         <FoodTypeMark type={item.food_type} size={14} />
-        {item.item_code && <span className="truncate font-mono text-xs font-semibold text-slate-400">{item.item_code}</span>}
+        {item.item_code && <span className={`truncate font-mono text-xs font-semibold ${photo ? 'rounded bg-black/60 px-1.5 py-0.5 text-white' : 'text-slate-400'}`}>{item.item_code}</span>}
+        {photo && <span className="ml-auto rounded bg-black/70 px-1.5 py-0.5 text-sm font-extrabold text-orange-300">{formatPriceShort(getUnitPrice(item, mode))}</span>}
         {qty > 0 && (
-          <span className="ml-auto flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold text-white">×{qty}</span>
+          <span className={`${photo ? '' : 'ml-auto '}flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold text-white`}>×{qty}</span>
         )}
+        {photo && !available && <span className="rounded bg-danger px-1.5 py-0.5 text-xs font-bold text-white">OUT</span>}
       </div>
-      <p className="min-h-0 flex-1 overflow-hidden py-0.5 text-base font-bold leading-tight text-slate-900 line-clamp-3">{item.item_name}</p>
-      <div className="flex shrink-0 items-center justify-between gap-1">
-        <span className="text-base font-extrabold text-primary">{formatPriceShort(getUnitPrice(item, mode))}</span>
-        {!available && <span className="rounded bg-danger px-1.5 py-0.5 text-xs font-bold text-white">OUT</span>}
-        {stockMode && available && <PackageX size={14} className="text-danger" />}
-      </div>
+      {photo ? (
+        <div className="relative -mx-2 -mb-2 mt-auto bg-black/75 px-2 py-1.5">
+          <p className="line-clamp-2 text-[15px] font-bold leading-tight text-white">{item.item_name}</p>
+          {stockMode && available && <PackageX size={14} className="absolute right-2 top-2 text-red-300" />}
+        </div>
+      ) : (
+        <>
+          <p className="min-h-0 flex-1 overflow-hidden py-0.5 text-base font-bold leading-tight text-slate-900 line-clamp-3">{item.item_name}</p>
+          <div className="flex shrink-0 items-center justify-between gap-1">
+            <span className="text-base font-extrabold text-primary">{formatPriceShort(getUnitPrice(item, mode))}</span>
+            {!available && <span className="rounded bg-danger px-1.5 py-0.5 text-xs font-bold text-white">OUT</span>}
+            {stockMode && available && <PackageX size={14} className="text-danger" />}
+          </div>
+        </>
+      )}
     </button>
   );
 });
@@ -118,7 +134,7 @@ function CategoryRail({ categories, menu, activeCategory, onSelect }) {
       {height > 0 &&
         visible.map((cat) => {
           const active = activeCategory === cat.id;
-          const count = cat.id === 'all' ? menu.length : counts.get(cat.id) ?? 0;
+          const count = cat.id === 'all' ? menu.length : cat.count ?? counts.get(cat.id) ?? 0;
           return (
             <button
               key={cat.id}
@@ -216,7 +232,7 @@ function PageBar({ page, pages, total, onPage }) {
  * the server store when the waiter screen reuses this panel). `allowStock` shows the Stock-mode button.
  * `actions` are extra navbar buttons: { id, label, Icon, tone, onClick, title?, hidden? }.
  */
-export default function CashierMenuPanel({ menu, categories, selectedTable, onBack, store = useCashierStore, allowStock = true, actions = [] }) {
+export default function CashierMenuPanel({ menu, categories, selectedTable, onBack, store = useCashierStore, allowStock = true, actions = [], slimNav = false }) {
   const useStore = store;
   const mode = useStore((s) => s.mode);
   const activeCategory = useStore((s) => s.activeCategory);
@@ -232,17 +248,28 @@ export default function CashierMenuPanel({ menu, categories, selectedTable, onBa
   const [page, setPage] = useState(0);
   const [focusIdx, setFocusIdx] = useState(-1); // keyboard-highlighted tile (index in `filtered`), -1 = none
   const [stockMode, setStockMode] = useState(false);
+  const [compact, setCompact] = useState(() => readPref('pos.menuCompact', '0') === '1');
+  const [diet, setDiet] = useState('all'); // all | veg | non_veg
+  const popular = usePopularItems(menu);
+  const railCategories = useMemo(() => {
+    if (popular.length === 0) return categories;
+    const [first, ...rest] = categories;
+    return [first, { id: 'popular', name: '⭐ Popular', count: popular.length }, ...rest];
+  }, [categories, popular.length]);
   const [softKeyboard, setSoftKeyboard] = useState(false); // on-screen keyboard only when the search box is tapped
 
   const parsed = useMemo(() => parseSearch(searchQuery), [searchQuery]);
   const term = parsed.term.trim();
 
   // Typing searches the whole menu (best match first); with no text the chosen category is shown.
-  const filtered = useMemo(() => (term ? rankMenuMatches(menu, term) : filterMenu(menu, activeCategory, '')), [menu, activeCategory, term]);
+  const filtered = useMemo(() => {
+    const base = term ? rankMenuMatches(menu, term) : activeCategory === 'popular' ? popular : filterMenu(menu, activeCategory, '');
+    return diet === 'all' ? base : base.filter((i) => (diet === 'veg' ? i.food_type === 'veg' : i.food_type !== 'veg'));
+  }, [menu, activeCategory, term, popular, diet]);
 
   // Columns/rows that fit the free space: no page scroll, ever.
   const cols = Math.max(2, Math.floor((width + GAP) / (TILE_MIN_W + GAP)));
-  const rows = Math.max(1, Math.floor((height + GAP) / (TILE_MIN_H + GAP)));
+  const rows = Math.max(1, Math.floor((height + GAP) / ((compact ? TILE_MIN_H_COMPACT : TILE_MIN_H) + GAP)));
   const perPage = cols * rows;
   const pages = pageCount(filtered.length, perPage);
   const current = clamp(page, 0, pages - 1);
@@ -286,6 +313,7 @@ export default function CashierMenuPanel({ menu, categories, selectedTable, onBa
       }
       const { addItem } = useCartStore.getState();
       for (let i = 0; i < qty; i += 1) addItem(item, mode);
+      recordPick(item.id, qty);
       return true;
     },
     [mode]
@@ -350,7 +378,8 @@ export default function CashierMenuPanel({ menu, categories, selectedTable, onBa
     });
   };
 
-  const navButtons = [
+  // slimNav: the page's dock already has Back / Open Orders and the cart has Clear, so no button row here.
+  const navButtons = slimNav ? [] : [
     { id: 'back', label: 'Back', Icon: ArrowLeft, tone: 'light', onClick: onBack },
     ...actions.filter((a) => !a.hidden).map(({ hidden, ...rest }) => ({ ...rest, onClick: () => { rest.onClick(); focusSearch(); } })), // eslint-disable-line no-unused-vars
     ...(allowStock
@@ -363,9 +392,9 @@ export default function CashierMenuPanel({ menu, categories, selectedTable, onBa
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-slate-50">
       {/* Navbar: one row of big buttons, then the search box */}
       <div className="shrink-0 space-y-2 border-b border-slate-200 bg-white p-2">
-        <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${navButtons.length}, minmax(0, 1fr))` }}>
+        {navButtons.length > 0 && <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${navButtons.length}, minmax(0, 1fr))` }}>
           {navButtons.map((btn) => <NavButton key={btn.id} {...btn} />)}
-        </div>
+        </div>}
 
         <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
@@ -403,7 +432,20 @@ export default function CashierMenuPanel({ menu, categories, selectedTable, onBa
             </div>
           </div>
 
-          <div className="shrink-0">
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="flex h-12 overflow-hidden rounded-xl border border-slate-200 bg-white" role="group" aria-label="Veg filter">
+              {[['all', 'All'], ['veg', 'Veg'], ['non_veg', 'Non-veg']].map(([id, label]) => (
+                <button key={id} type="button" onClick={() => { setDiet(id); setPage(0); }} className={`cursor-pointer px-3 text-sm font-bold ${diet === id ? (id === 'veg' ? 'bg-green-600 text-white' : id === 'non_veg' ? 'bg-red-600 text-white' : 'bg-slate-900 text-white') : 'text-slate-600'}`}>{label}</button>
+              ))}
+            </div>
+            <button type="button" aria-label={compact ? 'Show photos' : 'Compact tiles'} title={compact ? 'Show photos' : 'Compact tiles'} onClick={() => { const next = !compact; setCompact(next); writePref('pos.menuCompact', next ? '1' : '0'); setPage(0); }} className={`flex h-12 w-12 cursor-pointer items-center justify-center rounded-xl border ${compact ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700'}`}>
+              {compact ? <ImageIcon size={20} /> : <LayoutList size={20} />}
+            </button>
+            {slimNav && actions.filter((a) => !a.hidden).map(({ id, label, Icon, title, onClick }) => (
+              <button key={id} type="button" title={title} onClick={() => { onClick(); focusSearch(); }} className="flex h-12 cursor-pointer items-center gap-2 rounded-xl bg-slate-900 px-4 text-base font-bold text-white active:scale-95">
+                <Icon size={18} /> {label}
+              </button>
+            ))}
             {mode === 'dinein' && selectedTable && <Badge tone="primary" className="px-4 py-3 text-base">Table {selectedTable.table_no}</Badge>}
             {mode === 'takeaway' && <Badge tone="success" className="px-4 py-3 text-base">Takeaway</Badge>}
           </div>
@@ -411,7 +453,7 @@ export default function CashierMenuPanel({ menu, categories, selectedTable, onBa
       </div>
 
       <div className="flex min-h-0 flex-1">
-        <CategoryRail categories={categories} menu={menu} activeCategory={activeCategory} onSelect={(id) => { setActiveCategory(id); setSearchQuery(''); focusSearch(); }} />
+        <CategoryRail categories={railCategories} menu={menu} activeCategory={activeCategory} onSelect={(id) => { setActiveCategory(id); setSearchQuery(''); focusSearch(); }} />
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           {stockMode && (
@@ -428,7 +470,7 @@ export default function CashierMenuPanel({ menu, categories, selectedTable, onBa
                 style={{ gap: GAP, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}
               >
                 {visible.map((item, i) => (
-                  <MenuTile key={item.id} item={item} mode={mode} active={current * perPage + i === focusIdx} stockMode={stockMode} onPick={handlePick} />
+                  <MenuTile key={item.id} item={item} mode={mode} active={current * perPage + i === focusIdx} stockMode={stockMode} onPick={handlePick} compact={compact} />
                 ))}
                 {Array.from({ length: Math.max(0, perPage - visible.length) }, (_, i) => (
                   <div key={`empty-${i}`} className="rounded-xl border-2 border-dashed border-slate-200/70" />

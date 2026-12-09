@@ -20,7 +20,6 @@
   /* Table / order status: use these on EVERY screen so a colour always means the same thing */
   --color-st-free: #16a34a;
   --color-st-occupied: #dc2626;
-  --color-st-reserved: #ca8a04;
   --color-st-service: #2563eb;
   --color-st-ready: #9333ea;
 

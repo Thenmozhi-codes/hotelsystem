@@ -9,7 +9,7 @@ export default function ActiveOrderList({ orders, tableById, userId, selectedId,
     <div className="w-full max-h-48 md:max-h-none md:w-60 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden shrink-0">
       <div className="px-4 py-3 border-b border-slate-200">
         <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-          <ReceiptText size={20} className="text-orange-600" /> Active Orders
+          <ReceiptText size={20} className="text-orange-600" /> Pending Orders
         </h2>
       </div>
 
@@ -49,7 +49,7 @@ export default function ActiveOrderList({ orders, tableById, userId, selectedId,
             </button>
           );
         })}
-        {orders.length === 0 && <div className="p-8 text-center text-slate-400">No active orders found.</div>}
+        {orders.length === 0 && <div className="p-8 text-center text-slate-400">No pending orders.</div>}
       </div>
     </div>
   );

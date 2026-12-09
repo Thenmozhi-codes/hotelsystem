@@ -25,7 +25,8 @@ export default function StatusStrip({ rows, value, onChange }) {
             type="button"
             aria-pressed={active}
             onClick={() => onChange(active ? 'all' : k)}
-            className={`${chip} ${active ? on : off} ${n === 0 && !active ? 'opacity-50' : ''}`}
+            disabled={n === 0 && !active}
+            className={`${chip} ${active ? on : off} ${n === 0 && !active ? 'cursor-default opacity-40 active:scale-100' : ''}`}
           >
             <span className={`h-2 w-2 rounded-full ${s.dot} ${k === 'ready' && n > 0 ? 'animate-pulse' : ''}`} />
             {s.label}

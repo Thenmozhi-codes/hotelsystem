@@ -36,7 +36,7 @@ export default function DashboardLayout() {
     ];
   } else if (user?.roleName === 'cashier') {
     navItems = [
-      { name: 'Active Billing', path: '/cashier', icon: <ReceiptText size={20} /> },
+      { name: 'Pending Orders', path: '/cashier', icon: <ReceiptText size={20} /> },
       { name: 'Take Order', path: '/cashier/take-order', icon: <Receipt size={20} /> },
       { name: 'Invoice History', path: '/cashier/history', icon: <History size={20} /> },
     ];

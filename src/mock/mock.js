@@ -1,3 +1,8 @@
+import friedriceImg from '../assets/demo/friedrice.svg';
+import paneer_masalaImg from '../assets/demo/paneer_masala.svg';
+import chicken_curryImg from '../assets/demo/chicken_curry.svg';
+import dosaImg from '../assets/demo/dosa.svg';
+import idliImg from '../assets/demo/idli.svg';
 import mealsImg from '../assets/demo/meals.webp';
 import biryaniImg from '../assets/demo/biryani.webp';
 import curryImg from '../assets/demo/curry.webp';
@@ -157,9 +162,23 @@ menu.push({ ...menu[4], id: 7, item_code: 'M7', item_name: 'Veg Pakoda', demoIma
   ids.forEach((x) => Object.assign(find(menu, x), { category_id: 3, category_name: name, food_type: 'veg' }));
 });
 
+// More demo dishes with illustrated pictures (swap for real photos by setting `image` on the real menu items)
+const moreCats = [[4, 'Tiffin']];
+moreCats.forEach(([cid, name]) => categories.push({ id: cid, name, display_order: cid, is_active: 1 }));
+[
+  ['Veg Fried Rice', 2, 170, 'veg', friedriceImg],
+  ['Paneer Butter Masala', 2, 230, 'veg', paneer_masalaImg],
+  ['Chicken Curry', 2, 260, 'non_veg', chicken_curryImg],
+  ['Masala Dosa', 4, 90, 'veg', dosaImg],
+  ['Idli (3 pcs)', 4, 60, 'veg', idliImg],
+].forEach(([item_name, category_id, price, food_type, demoImage]) => {
+  const n = menu.length + 1;
+  menu.push({ id: n, item_name, item_code: `M${n}`, category_id, category_name: categories.find((c) => c.id === category_id).name, price, dine_in_price: price, takeaway_price: price, food_type, gst_percentage: 5, image: null, demoImage, is_available: 1, is_active: 1 });
+});
+
 // Demo floor: zones, seats and a few live tables
 tables.length = 0;
-[['AC Hall', 'A', [4, 4, 2, 6, 4, 8]], ['Non-AC Hall', 'N', [4, 2, 4, 4, 6, 4]], ['Garden', 'G', [2, 4, 4, 6]]].forEach(([floor, code, seats]) => {
+[['AC Hall', 'A', [4, 4, 2, 6, 4, 8, 2, 4, 4, 6, 2, 4, 6, 4]], ['Non-AC Hall', 'N', [4, 2, 4, 4, 6, 4, 2, 4, 4, 6, 4, 2]], ['Garden', 'G', [2, 4, 4, 6, 2, 4, 4, 6, 8, 4]]].forEach(([floor, code, seats]) => {
   seats.forEach((capacity, i) => tables.push({ id: tables.length + 1, table_no: `${code}${i + 1}`, capacity, floor, status: 'available', current_order_id: null, is_active: 1, active_sessions: 0 }));
 });
 [[2, 12, 'occupied'], [4, 42, 'occupied'], [8, 18, 'ready'], [11, 35, 'bill'], [14, 8, 'occupied']].forEach(([tableId, mins, kind]) => {
@@ -168,7 +187,6 @@ tables.length = 0;
   if (kind === 'ready') o.items.forEach((i) => { i.status = 'ready'; });
   if (kind === 'bill') o.status = 'billing';
 });
-[6, 15].forEach((x) => { find(tables, x).status = 'reserved'; });
 
 // Demo kitchen tickets
 orders.slice(0, 3).forEach((o, i) => {

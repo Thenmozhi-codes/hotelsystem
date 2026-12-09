@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Outlet } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
-import { LogOut, Wifi, WifiOff, BellRing, ChefHat, Computer, X, CheckCircle2, ChevronDown } from 'lucide-react';
+import { LogOut, Wifi, WifiOff, BellRing, ChefHat, Computer, X, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatDistanceToNow } from 'date-fns';
 import bellAudio from '../assets/audio/bell.wav';
@@ -130,11 +130,6 @@ export default function POSLayout({ roleType }) {
             <h1 className="truncate text-2xl font-extrabold leading-tight text-slate-900 sm:text-[28px]">
               {serverView === 'tables' ? 'Table Management' : 'Take Order'}
             </h1>
-            <p className="hidden truncate text-xs font-medium text-slate-500 sm:block">
-              {serverView === 'tables'
-                ? 'Monitor table status, assign orders and manage dine-in seamlessly.'
-                : 'Add items to the cart and send them to the kitchen.'}
-            </p>
             </div>
           </div>
         ) : (
@@ -252,27 +247,14 @@ export default function POSLayout({ roleType }) {
           </div>
 
           {isServer ? (
-            <div className="relative" ref={userMenuRef}>
-              <button
-                onClick={() => setShowUserMenu((v) => !v)}
-                className="flex cursor-pointer items-center gap-3 rounded-full py-1 pl-1 pr-2 transition-colors hover:bg-slate-50"
-              >
-                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-orange-500 to-orange-600 text-sm font-extrabold text-white shadow-md shadow-orange-500/30">
-                  {initials(user?.fullName)}
-                </span>
-                <span className="hidden text-left sm:block">
-                  <span className="block text-sm font-bold leading-tight text-slate-900">{user?.fullName}</span>
-                  <span className="block text-xs capitalize text-slate-500">{user?.roleName}</span>
-                </span>
-                <ChevronDown size={16} className="hidden text-slate-500 sm:block" />
-              </button>
-              {showUserMenu && (
-                <div className="absolute right-0 top-full z-50 mt-2 w-44 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
-                  <button onClick={logout} className="flex w-full cursor-pointer items-center gap-2 px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-orange-50 hover:text-orange-600">
-                    <LogOut size={16} /> Logout
-                  </button>
-                </div>
-              )}
+            <div className="flex items-center gap-3 py-1 pl-1 pr-2">
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-orange-500 to-orange-600 text-sm font-extrabold text-white shadow-md shadow-orange-500/30">
+                {initials(user?.fullName)}
+              </span>
+              <span className="hidden text-left sm:block">
+                <span className="block text-sm font-bold leading-tight text-slate-900">{user?.fullName}</span>
+                <span className="block text-xs capitalize text-slate-500">{user?.roleName}</span>
+              </span>
             </div>
           ) : (
           <div className="flex items-center gap-3 pl-4 border-l border-slate-700">

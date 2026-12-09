@@ -133,7 +133,7 @@ export default function TableDrawer({ row, userId, onClose, onAddItems }) {
             <button type="button" onClick={() => navigate('/cashier')} className="flex h-14 items-center gap-2 rounded-xl border border-slate-200 px-5 font-bold"><ReceiptText size={18} />Bill</button>
           )}
           <button type="button" disabled={locked} onClick={() => onAddItems(table)} className="flex h-14 flex-1 items-center justify-center gap-2 rounded-xl bg-orange-600 text-base font-extrabold text-white disabled:opacity-40">
-            <Plus size={20} />{key === 'reserved' ? 'Seat guests' : 'Add items'}
+            <Plus size={20} />Add items
           </button>
         </footer>
       </motion.aside>

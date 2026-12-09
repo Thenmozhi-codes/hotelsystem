@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { LayoutGrid, List, ShoppingBag, UtensilsCrossed } from 'lucide-react';
+import { ShoppingBag, UtensilsCrossed } from 'lucide-react';
 import { useServerStore } from '../store';
 
 const MODES = [
@@ -11,8 +11,6 @@ const MODES = [
 export default function ModeToggle() {
   const mode = useServerStore((s) => s.mode);
   const setMode = useServerStore((s) => s.setMode);
-  const tableView = useServerStore((s) => s.tableView);
-  const setTableView = useServerStore((s) => s.setTableView);
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -41,25 +39,6 @@ export default function ModeToggle() {
         })}
       </div>
 
-      <div>
-        {mode === 'dinein' && (
-          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
-            {[['grid', LayoutGrid, 'Grid view'], ['list', List, 'List view']].map(([id, Icon, title]) => (
-              <button
-                key={id}
-                type="button"
-                title={title}
-                onClick={() => setTableView(id)}
-                className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg transition-colors ${
-                  tableView === id ? 'bg-orange-500 text-white shadow' : 'text-slate-500 hover:text-slate-900'
-                }`}
-              >
-                <Icon size={20} />
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
     </div>
   );
 }

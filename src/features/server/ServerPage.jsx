@@ -172,6 +172,7 @@ export default function ServerPage() {
             onBack={handleBack}
           />
           <CartPanel
+            menu={menuQ.data}
             existingOrder={orderQ.data}
             selectedTable={selectedTable}
             canPlace={orderReady}

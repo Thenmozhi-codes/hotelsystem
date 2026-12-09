@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../../api/axios';
-import { getImageUrl } from '../../utils/imageUrl';
+import { getMenuItemFallbackImage, getMenuItemImage } from '../../utils/menuItemImage';
 import { useSocket } from '../../contexts/SocketContext';
 import { useAuth } from '../../contexts/AuthContext';
 import {
@@ -648,7 +648,7 @@ export default function TakeOrders() {
                                 <button onClick={() => item.is_available && addToCart(item)} disabled={!item.is_available} className="text-left flex-1">
                                     <div className="h-28 bg-slate-100 w-full relative">
                                         {item.image ? (
-                                            <img src={getImageUrl(item.image)} alt={item.item_name} className="w-full h-full object-cover p-1 rounded-xl" />
+                                            <img src={getMenuItemImage(item)} alt={item.item_name} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = getMenuItemFallbackImage(item); }} className="w-full h-full object-cover p-1 rounded-xl" />
                                         ) : (
                                             <div className="w-full h-full flex items-center justify-center text-slate-300"><UtensilsCrossed size={28} /></div>
                                         )}

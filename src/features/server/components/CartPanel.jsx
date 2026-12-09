@@ -4,6 +4,7 @@ import { selectCartCount, selectCartTotal, useCartStore } from '../../cart/store
 import { CART_ROW_H } from '../../cashier/components/CashierCartLine';
 import { clamp, fitRows, pageCount, useElementSize } from '../../cashier/kiosk';
 import { useServerStore } from '../store';
+import { recordPick, usePopularItems } from '../../pos/popularity';
 import AnimatedPrice from './AnimatedPrice';
 import CartLine from './CartLine';
 import OrderStats from './OrderStats';
@@ -65,8 +66,9 @@ function KitchenRow({ item }) {
  * The waiter's order, kiosk style: a fixed-width column beside the menu. Rows are paged with ▲ ▼ buttons
  * instead of scrolling; kitchen items come first, the new items last.
  */
-export default function CartPanel({ existingOrder, selectedTable, canPlace, isPlacing, onPlace }) {
+export default function CartPanel({ menu, existingOrder, selectedTable, canPlace, isPlacing, onPlace }) {
   const mode = useServerStore((s) => s.mode);
+  const popularItems = usePopularItems(menu, 6);
   const items = useCartStore((s) => s.items);
   const count = useCartStore(selectCartCount);
   const total = useCartStore(selectCartTotal);
@@ -97,7 +99,6 @@ export default function CartPanel({ existingOrder, selectedTable, canPlace, isPl
           <h2 className="flex items-center gap-2 whitespace-nowrap text-lg font-bold">
             <ShoppingBag size={18} className="text-primary" /> Order
           </h2>
-          {mode === 'dinein' && selectedTable && <span className="whitespace-nowrap rounded-lg bg-slate-800 px-3 py-1 text-sm font-bold text-primary">Table {selectedTable.table_no}</span>}
           {mode === 'takeaway' && (
             <span className="flex items-center gap-1 whitespace-nowrap rounded-lg bg-emerald-800/50 px-3 py-1 text-sm font-bold text-emerald-300">
               <Package size={12} /> Takeaway
@@ -114,6 +115,15 @@ export default function CartPanel({ existingOrder, selectedTable, canPlace, isPl
             <ShoppingBag size={40} className="mb-2 text-slate-300" />
             <p className="text-sm font-semibold text-slate-500">Cart is empty</p>
             <p className="mt-1 text-xs">Tap items to add</p>
+            {popularItems.length > 0 && (
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                {popularItems.map((item) => (
+                  <button key={item.id} type="button" onClick={() => { useCartStore.getState().addItem(item, mode); recordPick(item.id); }} className="h-12 cursor-pointer rounded-full border border-slate-200 bg-white px-4 text-sm font-bold text-slate-800 shadow-sm active:scale-95">
+                    + {item.item_name}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -154,11 +164,11 @@ export default function CartPanel({ existingOrder, selectedTable, canPlace, isPl
             <button
               type="button"
               onClick={clear}
-              aria-label="Clear new items"
-              title="Clear new items"
-              className="flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-danger transition active:scale-95"
+              aria-label="Clear cart"
+              title="Clear cart"
+              className="flex h-14 shrink-0 gap-1 px-4 text-sm font-bold cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-danger transition active:scale-95"
             >
-              <X size={22} />
+              <Trash2 size={18} /> Clear
             </button>
           )}
           <button

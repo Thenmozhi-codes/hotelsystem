@@ -19,6 +19,7 @@ import CashierMenuPanel, { MENU_SEARCH_ID } from './components/CashierMenuPanel'
 import CashierTableGrid from './components/CashierTableGrid';
 import CashierTakeawayGrid from './components/CashierTakeawayGrid';
 import ModeTabs from './components/ModeTabs';
+import KioskClock from '../../shared/ui/KioskClock';
 import { useFitViewport } from './kiosk';
 import { useCashierStore } from './store';
 
@@ -81,13 +82,6 @@ export default function CashierOrderPage() {
       openTable(table.id, table.current_order_id);
     },
     [user?.id, lockTable, openTable]
-  );
-
-  const handleBill = useCallback(
-    (table) => {
-      if (table.current_order_id) openBilling(table.current_order_id);
-    },
-    [openBilling]
   );
 
   const handlePlaceOrder = () => {
@@ -190,10 +184,17 @@ export default function CashierOrderPage() {
   }
 
   return (
-    <div className="h-full flex flex-col bg-slate-50 overflow-hidden">
-      <ModeTabs />
+    <div className="flex h-full flex-col overflow-hidden bg-white">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 pt-4 sm:px-6">
+        <div className="flex items-center gap-3">
+          <span className="h-9 w-1 rounded-full bg-orange-600" />
+          <h1 className="text-2xl font-extrabold text-slate-900">Take Order</h1>
+        </div>
+        <KioskClock />
+      </div>
+      <div className="shrink-0 px-4 pt-3 sm:px-6"><ModeTabs /></div>
       {mode === 'dinein' ? (
-        <CashierTableGrid tables={tables} userId={user?.id} onOpen={handleOpenTable} onBill={handleBill} />
+        <CashierTableGrid tables={tables} userId={user?.id} onOpen={handleOpenTable} />
       ) : (
         <CashierTakeawayGrid orders={takeawayOrders} onNew={() => openTakeaway()} onOpen={openTakeaway} />
       )}
