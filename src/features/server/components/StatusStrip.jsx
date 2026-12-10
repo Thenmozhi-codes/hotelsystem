@@ -6,7 +6,7 @@ import { STATUS, STATUS_ORDER } from '../tableStatus';
  */
 export default function StatusStrip({ rows, value, onChange }) {
   const count = (k) => rows.filter((r) => r.key === k).length;
-  const chip = 'flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg border px-3.5 text-sm font-semibold transition-colors active:scale-[0.97]';
+  const chip = 'flex h-12 shrink-0 cursor-pointer items-center gap-2.5 rounded-lg border px-4 text-base font-semibold transition-colors active:scale-[0.97]';
   const on = 'border-slate-900 bg-slate-900 text-white';
   const off = 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50';
 
@@ -28,7 +28,7 @@ export default function StatusStrip({ rows, value, onChange }) {
             disabled={n === 0 && !active}
             className={`${chip} ${active ? on : off} ${n === 0 && !active ? 'cursor-default opacity-40 active:scale-100' : ''}`}
           >
-            <span className={`h-2 w-2 rounded-full ${s.dot} ${k === 'ready' && n > 0 ? 'animate-pulse' : ''}`} />
+            <span className={`h-2.5 w-2.5 rounded-full ${s.dot} ${k === 'ready' && n > 0 ? 'animate-pulse' : ''}`} />
             {s.label}
             <span className="tabular-nums opacity-60">{n}</span>
           </button>

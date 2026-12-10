@@ -3,17 +3,17 @@ import { ListFilter, Search, Tag } from 'lucide-react';
 const tabClass = (active) =>
   `flex items-center cursor-pointer justify-center gap-2 px-6 py-2 rounded-lg font-medium transition-all flex-1 sm:flex-none ${active ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`;
 
-export default function MenuToolbar({ tab, onTab, search, onSearch, categoryFilter, onCategoryFilter, categories }) {
+export default function MenuToolbar({ tab, onTab, search, onSearch, categoryFilter, onCategoryFilter, categories, hideTabs = false }) {
   return (
     <div className="flex flex-col lg:flex-row gap-4 justify-between items-start lg:items-center bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-      <div className="flex space-x-1 bg-slate-100 p-1 rounded-xl w-full sm:w-max overflow-x-auto">
+      {!hideTabs && <div className="flex space-x-1 bg-slate-100 p-1 rounded-xl w-full sm:w-max overflow-x-auto">
         <button onClick={() => onTab('items')} className={tabClass(tab === 'items')}>
           <ListFilter size={18} /> Menu Items
         </button>
         <button onClick={() => onTab('categories')} className={tabClass(tab === 'categories')}>
           <Tag size={18} /> Categories
         </button>
-      </div>
+      </div>}
 
       <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
         <div className="relative flex-1 sm:w-64">

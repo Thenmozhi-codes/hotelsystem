@@ -22,6 +22,29 @@ const tables = Array.from({ length: 8 }, (_, i) => ({ id: i + 1, table_no: `T${i
 const orders = [], kots = [], invoices = [], customers = [], printers = [];
 const roles = ['admin', 'server', 'kitchen', 'cashier'].map((name, i) => ({ id: i + 1, name, display_name: name[0].toUpperCase() + name.slice(1) }));
 const users = roles.map((r) => ({ id: r.id, username: r.name, full_name: `Demo ${r.display_name}`, role_id: r.id, role_name: r.name, role_display_name: r.display_name, is_active: 1 }));
+// Admin demo data: purchase, inventory, suppliers, add-ons. Replace with the real API later.
+const suppliers = [
+  ['Fresh Veg Traders', '9840011122', '33AAACF1234A1Z1', 'Koyambedu, Chennai'],
+  ['Annapoorna Provisions', '9840033344', '33AAACA5678B1Z2', 'Mint Street, Chennai'],
+  ['Sri Murugan Dairy', '9840055566', '33AAACS9012C1Z3', 'Ambattur, Chennai'],
+].map(([name, phone, gstin, address], i) => ({ id: i + 1, name, phone, gstin, address, is_active: 1 }));
+const inventory = [
+  ['Basmati rice', 'kg', 40, 8, 15], ['Chicken', 'kg', 25, 6, 10], ['Onion', 'kg', 30, 12, 15], ['Tomato', 'kg', 20, 6, 8],
+  ['Cooking oil', 'L', 30, 10, 12], ['Milk', 'L', 20, 4, 10], ['Paneer', 'kg', 10, 2, 4], ['Wheat flour', 'kg', 35, 9, 12],
+].map(([name, unit, opening_qty, used_qty, min_qty], i) => ({ id: i + 1, name, unit, opening_qty, used_qty, min_qty, is_active: 1 }));
+const dayAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+const purchases = [
+  [1, dayAgo(1), 'paid', [[1, 25, 92], [3, 20, 28]]],
+  [2, dayAgo(3), 'unpaid', [[5, 20, 118], [8, 30, 41]]],
+  [3, dayAgo(5), 'paid', [[6, 15, 52], [7, 6, 310]]],
+  [1, dayAgo(8), 'paid', [[2, 20, 205], [4, 12, 34]]],
+].map(([supplier_id, bill_date, status, lines], i) => ({
+  id: 200 + i, bill_no: `PB-${1001 + i}`, supplier_id, supplier_name: suppliers[supplier_id - 1].name, bill_date, status, notes: '',
+  items: lines.map(([item_id, qty, rate]) => ({ item_id, item_name: inventory[item_id - 1].name, qty, rate, amount: qty * rate })),
+  total: lines.reduce((t, [, qty, rate]) => t + qty * rate, 0),
+}));
+const purchaseReturns = [{ id: 300, return_no: 'PR-501', supplier_id: 1, supplier_name: suppliers[0].name, item_id: 3, item_name: 'Onion', qty: 3, rate: 28, amount: 84, return_date: dayAgo(2), reason: 'Spoiled stock' }];
+const addons = [['Extra cheese', 30], ['Extra gravy', 20], ['Raita', 25], ['Fried egg', 15]].map(([name, price], i) => ({ id: i + 1, name, price, category_id: '', is_active: 1 }));
 const settings = { restaurant_name: 'Demo Restaurant', restaurant_gstin: '33ABCDE1234F1Z5', restaurant_address: 'Chennai', restaurant_phone: '9000000000', currency_symbol: '₹', invoice_footer: 'Thank you!' };
 
 const find = (list, x) => list.find((r) => r.id === Number(x));
@@ -65,6 +88,36 @@ export function handle(method, url, body, params) {
   if (res === 'tables') return crud(tables);
   if (res === 'customers') return crud(customers);
   if (res === 'printers') return a === 'test' ? {} : crud(printers);
+  if (res === 'suppliers') return crud(suppliers);
+  if (res === 'addons') return crud(addons);
+  if (res === 'inventory') {
+    const sum = (list, itemId, pick) => list.reduce((t, r) => t + pick(r).filter((l) => l.item_id === itemId).reduce((x, l) => x + Number(l.qty), 0), 0);
+    if (method === 'get' && !a) {
+      return inventory.map((i) => {
+        const purchased_qty = sum(purchases, i.id, (r) => r.items);
+        const returned_qty = sum(purchaseReturns, i.id, (r) => [r]);
+        return { ...i, purchased_qty, returned_qty, balance: Number(i.opening_qty) + purchased_qty - returned_qty - Number(i.used_qty) };
+      });
+    }
+    return crud(inventory);
+  }
+  if (res === 'purchases') {
+    if (method === 'post') {
+      const items = body.items.map((l) => ({ ...l, item_name: find(inventory, l.item_id).name, amount: Number(l.qty) * Number(l.rate) }));
+      const row = { id: id(), bill_no: body.bill_no || `PB-${1001 + purchases.length}`, supplier_id: Number(body.supplier_id), supplier_name: find(suppliers, body.supplier_id).name, bill_date: body.bill_date, status: body.status, notes: body.notes || '', items, total: items.reduce((t, l) => t + l.amount, 0) };
+      purchases.unshift(row);
+      return row;
+    }
+    return crud(purchases);
+  }
+  if (res === 'purchase-returns') {
+    if (method === 'post') {
+      const row = { id: id(), return_no: `PR-${501 + purchaseReturns.length}`, ...body, supplier_id: Number(body.supplier_id), item_id: Number(body.item_id), supplier_name: find(suppliers, body.supplier_id).name, item_name: find(inventory, body.item_id).name, amount: Number(body.qty) * Number(body.rate) };
+      purchaseReturns.unshift(row);
+      return row;
+    }
+    return crud(purchaseReturns);
+  }
   if (res === 'users') return a === 'roles' ? roles : crud(users);
   if (res === 'settings') return method === 'put' ? Object.assign(settings, body.settings) : settings;
 
@@ -158,6 +211,20 @@ export function handle(method, url, body, params) {
 
   if (res === 'reports' && a === 'dashboard-stats') {
     return { todaySales: invoices.reduce((s, i) => s + i.grand_total, 26150), invoiceCount: invoices.length + 42, activeOrders: open().length, occupiedTables: tables.filter((t) => t.status === 'occupied').length, pendingKots: kots.filter((k) => ['pending', 'preparing'].includes(k.status)).length, salesSplit: [{ invoice_type: 'gst', total: 19800 }, { invoice_type: 'non_gst', total: 6350 }] };
+  }
+  // SAMPLE report numbers (deterministic per date) so the demo report pages are not empty
+  if (res === 'reports' && ['daily-sales', 'category-sales', 'payment-modes', 'item-sales'].includes(a)) {
+    const start = new Date(`${params?.start_date}T00:00:00`), end = new Date(`${params?.end_date}T00:00:00`);
+    const days = [];
+    for (let d = new Date(start); d <= end && days.length < 366; d.setDate(d.getDate() + 1)) days.push(new Date(d));
+    const wave = (d, k) => 0.75 + (((d.getDate() * 7 + d.getMonth() * 3 + k) % 11) / 11) * 0.6;
+    if (a === 'daily-sales') {
+      return days.map((d) => { const total_orders = Math.round(38 * wave(d, 1)); const total_sales = Math.round(total_orders * 310 * wave(d, 2)); return { date: d.toISOString(), total_orders, total_sales, total_tax: Math.round(total_sales * 0.05), total_discount: Math.round(total_sales * 0.02) }; });
+    }
+    const n = days.length;
+    if (a === 'category-sales') return categories.map((c, i) => ({ category: c.name, quantity_sold: Math.round(n * (120 - i * 25)), total_amount: Math.round(n * (14000 - i * 3200)) }));
+    if (a === 'payment-modes') return [['cash', 0.48], ['upi', 0.37], ['card', 0.15]].map(([payment_mode, share]) => ({ payment_mode, total_amount: Math.round(n * 11800 * share), count: Math.round(n * 38 * share) }));
+    return menu.slice(0, 12).map((m, i) => ({ item_name: m.item_name, category: m.category_name, total_quantity: Math.round(n * (14 - i)), total_amount: Math.round(n * (14 - i) * m.price) }));
   }
   // SAMPLE numbers so the demo chart is not empty
   if (a === 'hourly-sales') return [[9, 850], [10, 1400], [11, 1900], [12, 4200], [13, 5600], [14, 3100], [15, 1200], [16, 1700], [17, 2300], [18, 3900]].map(([hour, total_sales]) => ({ hour, total_sales }));

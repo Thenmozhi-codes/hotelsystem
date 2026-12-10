@@ -31,19 +31,36 @@ export const useServerStore = create((set) => ({
 
   openTable: (tableId, orderId) => {
     useCartStore.getState().clear();
-    set({ view: 'order', selectedTableId: tableId, activeOrderId: orderId ?? null });
+    set({ view: 'order', selectedTableId: tableId, activeOrderId: orderId ?? null, ordersOpen: false });
   },
 
   /** orderId = open an existing takeaway order, omit for a new one */
   openTakeaway: (orderId) => {
     useCartStore.getState().clear();
-    set({ view: 'order', selectedTableId: null, activeOrderId: orderId ?? null });
+    set({ view: 'order', selectedTableId: null, activeOrderId: orderId ?? null, ordersOpen: false });
+  },
+
+  /** Open the active-orders screen from the dock or the F4 shortcut. */
+  openOrders: () => {
+    useCartStore.getState().clear();
+    set({
+      view: 'orders',
+      selectedTableId: null,
+      activeOrderId: null,
+      isCartOpen: false,
+      paletteOpen: false,
+      ordersOpen: false,
+      editingPrice: null,
+      priceInput: '',
+      confirmDeleteId: null,
+    });
   },
 
   backToTables: () => {
     useCartStore.getState().clear();
     set({
       view: 'tables',
+      ordersOpen: false,
       selectedTableId: null,
       activeOrderId: null,
       isCartOpen: false,

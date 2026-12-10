@@ -35,7 +35,7 @@ export function useServerActions() {
       },
       back: () => canLeaveOrder() && st().backToTables(),
       search: () => st().view === 'order' && st().setPaletteOpen(true),
-      orders: () => st().setOrdersOpen(true),
+      orders: () => { if (canLeaveOrder()) st().openOrders(); },
       refresh: () => { queryClient.invalidateQueries(); toast.success('Refreshed'); },
       fullscreen: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()),
     };

@@ -1,7 +1,7 @@
-import { Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 
-/** Order lines with price override + delete. Both are disabled while the table is locked by someone else. */
-export default function BillingItems({ items, locked, onEditPrice, onDelete }) {
+/** Order lines with full item editing + delete. Both are disabled while the table is locked by someone else. */
+export default function BillingItems({ items, locked, onEditItem, onDelete }) {
   return (
     <div className="mb-3">
       <div className="flex items-center justify-between border-b border-dashed border-slate-300 pb-2">
@@ -20,30 +20,35 @@ export default function BillingItems({ items, locked, onEditPrice, onDelete }) {
                   {!cancelled && <span className="text-xs font-medium capitalize text-slate-500">· {item.status}</span>}
                 </div>
                 {item.special_instructions && (
-                  <p className="mt-0.5 text-xs italic text-danger/80">* {item.special_instructions}</p>
+                  <p className="mt-0.5 text-xs text-danger/80">* {item.special_instructions}</p>
                 )}
                 <p className="text-[13px] tabular-nums text-slate-500">{item.quantity} × ₹{parseFloat(item.unit_price).toFixed(2)}</p>
               </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => onEditPrice(item.id, item.unit_price)}
-                  className="min-h-11 cursor-pointer px-1 text-[15px] font-semibold tabular-nums text-slate-900 underline decoration-slate-300 decoration-dotted underline-offset-4 transition-colors hover:decoration-slate-900 disabled:cursor-default disabled:no-underline"
-                  disabled={cancelled || locked}
-                  title="Tap to override price"
-                >
+              <div className="flex shrink-0 items-center gap-1.5">
+                <span className="text-sm font-semibold tabular-nums text-slate-900">
                   ₹{parseFloat(item.total_price).toFixed(2)}
-                </button>
+                </span>
                 {!cancelled && !locked && (
-                  <button
-                    type="button"
-                    onClick={() => onDelete(item.id)}
-                    aria-label={`Delete ${item.item_name}`}
-                    className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-danger transition-colors hover:bg-danger/10"
-                    title="Delete item"
-                  >
-                    <Trash2 size={18} />
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => onEditItem(item)}
+                      aria-label={`Edit ${item.item_name}`}
+                      className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                      title="Edit item details"
+                    >
+                      <Pencil size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDelete(item.id)}
+                      aria-label={`Delete ${item.item_name}`}
+                      className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-danger transition-colors hover:bg-danger/10"
+                      title="Remove item"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </>
                 )}
               </div>
             </div>

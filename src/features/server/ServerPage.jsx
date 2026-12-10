@@ -16,8 +16,7 @@ import PriceEditModal from './components/PriceEditModal';
 import TableDrawer from './components/TableDrawer';
 import { statusOf } from './tableStatus';
 import TableManagement from './components/TableManagement';
-import ActiveOrdersModal from './components/ActiveOrdersModal';
-import CommandPalette from '../pos/components/CommandPalette';
+import OpenOrdersView from './components/OpenOrdersView';
 import { useFitViewport } from '../cashier/kiosk';
 import { useServerStore } from './store';
 
@@ -35,8 +34,6 @@ export default function ServerPage() {
   const mode = useServerStore((s) => s.mode);
   const selectedTableId = useServerStore((s) => s.selectedTableId);
   const activeOrderId = useServerStore((s) => s.activeOrderId);
-  const paletteOpen = useServerStore((s) => s.paletteOpen);
-  const ordersOpen = useServerStore((s) => s.ordersOpen);
   const { openTable, openTakeaway, backToTables, reset } = useServerStore.getState();
 
   // ── Server data (cached, kept fresh by socket events via useRealtimeSync) ──
@@ -64,14 +61,14 @@ export default function ServerPage() {
   );
 
   const handleTableClick = useCallback(
-    async (table) => {
+    async (table, orderId = table.current_order_id) => {
       if (table.is_locked && table.lock_holder_id !== user?.id) {
         toast.error(`Table is locked by ${table.locked_by_name}`);
         return;
       }
       const locked = await lockTable(table.id);
       if (!locked) return; // someone else got it first
-      openTable(table.id, table.current_order_id);
+      openTable(table.id, orderId);
     },
     [user?.id, lockTable, openTable]
   );
@@ -88,7 +85,6 @@ export default function ServerPage() {
   const handleOpenOrder = (order) => {
     const st = useServerStore.getState();
     if (st.view === 'order' && useCartStore.getState().items.length > 0 && !window.confirm('Discard the items in the cart?')) return;
-    st.setOrdersOpen(false);
     if (order.order_type === 'takeaway') {
       st.setMode('takeaway');
       st.openTakeaway(order.id);
@@ -97,7 +93,7 @@ export default function ServerPage() {
     const table = tables.find((t) => t.id === order.table_id);
     if (!table) return;
     st.setMode('dinein');
-    handleTableClick(table);
+    handleTableClick(table, order.id);
   };
 
   const handleBack = useCallback(() => {
@@ -182,20 +178,8 @@ export default function ServerPage() {
         </div>
       )}
 
-      {ordersOpen && (
-        <ActiveOrdersModal
-          orders={activeOrdersQ.data ?? []}
-          tables={tables}
-          onOpen={handleOpenOrder}
-          onClose={() => useServerStore.getState().setOrdersOpen(false)}
-        />
-      )}
-      {paletteOpen && view === 'order' && (
-        <CommandPalette
-          menu={menuQ.data}
-          mode={mode === 'takeaway' ? 'takeaway' : 'dinein'}
-          onClose={() => useServerStore.getState().setPaletteOpen(false)}
-        />
+      {view === 'orders' && (
+        <OpenOrdersView orders={activeOrdersQ.data ?? []} tables={tables} onOpen={handleOpenOrder} />
       )}
 
       <PriceEditModal orderId={activeOrderId} />

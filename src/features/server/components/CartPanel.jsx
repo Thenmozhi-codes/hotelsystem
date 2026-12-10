@@ -1,16 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, Package, Send, ShoppingBag, Trash2, X } from 'lucide-react';
+import { useEffect, useMemo, useRef } from 'react';
+import { Package, Send, ShoppingBag, Trash2 } from 'lucide-react';
 import { selectCartCount, selectCartTotal, useCartStore } from '../../cart/store';
-import { CART_ROW_H } from '../../cashier/components/CashierCartLine';
-import { clamp, fitRows, pageCount, useElementSize } from '../../cashier/kiosk';
 import { useServerStore } from '../store';
-import { recordPick, usePopularItems } from '../../pos/popularity';
 import AnimatedPrice from './AnimatedPrice';
-import CartLine from './CartLine';
+import CartLine, { SERVER_ROW_H } from './CartLine';
 import OrderStats from './OrderStats';
-
-const ROW_GAP = 6;
-const PAGER_H = 44;
 
 const STATUS_BADGE = {
   preparing: 'bg-amber-100 text-amber-700',
@@ -25,7 +19,7 @@ function KitchenRow({ item }) {
   const cancelled = item.status === 'cancelled';
 
   return (
-    <div style={{ height: CART_ROW_H }} className={`flex shrink-0 flex-col justify-between rounded-xl border border-slate-100 bg-white p-1.5 ${cancelled ? 'opacity-40' : ''}`}>
+    <div style={{ height: SERVER_ROW_H }} className={`flex shrink-0 flex-col justify-center gap-1 rounded-xl border border-slate-100 bg-white p-1.5 ${cancelled ? 'opacity-40' : ''}`}>
       <div className="flex items-center justify-between gap-2 px-1">
         <p className={`min-w-0 truncate text-[13px] font-semibold leading-[18px] ${cancelled ? 'text-danger line-through' : 'text-slate-700'}`}>
           <span className="mr-1 font-bold text-slate-400">{item.quantity}×</span>
@@ -63,95 +57,59 @@ function KitchenRow({ item }) {
 }
 
 /**
- * The waiter's order, kiosk style: a fixed-width column beside the menu. Rows are paged with ▲ ▼ buttons
- * instead of scrolling; kitchen items come first, the new items last.
+ * The waiter's order, kiosk style: a fixed-width column beside the menu. One row per item; the list
+ * scrolls (no pages). Kitchen items come first, the new items last.
  */
-export default function CartPanel({ menu, existingOrder, selectedTable, canPlace, isPlacing, onPlace }) {
+export default function CartPanel({ existingOrder, selectedTable, canPlace, isPlacing, onPlace }) {
   const mode = useServerStore((s) => s.mode);
-  const popularItems = usePopularItems(menu, 6);
   const items = useCartStore((s) => s.items);
   const count = useCartStore(selectCartCount);
   const total = useCartStore(selectCartTotal);
   const clear = useCartStore((s) => s.clear);
 
-  const [listRef, { height }] = useElementSize();
-  const [page, setPage] = useState(0);
+  const listRef = useRef(null);
 
   const rows = useMemo(() => {
     const kitchen = (existingOrder?.items ?? []).map((item) => ({ key: `kitchen-${item.id}`, kitchen: true, item }));
     return [...kitchen, ...items.map((item) => ({ key: item.line_id, kitchen: false, item }))];
   }, [existingOrder, items]);
 
-  const { perPage, fitsAll } = fitRows({ total: rows.length, height, rowHeight: CART_ROW_H, gap: ROW_GAP, pagerHeight: PAGER_H });
-  const pages = pageCount(rows.length, perPage);
-  const current = clamp(page, 0, pages - 1);
-  const visible = rows.slice(current * perPage, (current + 1) * perPage);
-
-  // Adding an item jumps to the last page so it is always in view.
+  // Adding an item scrolls to the bottom so it is always in view.
   useEffect(() => {
-    setPage(Number.MAX_SAFE_INTEGER);
-  }, [items.length, perPage]);
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+  }, [items.length]);
 
   return (
-    <aside className="flex h-full w-[clamp(290px,32vw,400px)] shrink-0 flex-col border-l border-slate-200 bg-white">
+    <aside className="flex h-full w-[clamp(330px,34vw,440px)] shrink-0 flex-col border-l border-slate-200 bg-white">
       <div className="shrink-0 bg-slate-900 px-4 py-3 text-white">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           <h2 className="flex items-center gap-2 whitespace-nowrap text-lg font-bold">
             <ShoppingBag size={18} className="text-primary" /> Order
           </h2>
+          {(selectedTable || existingOrder) && mode !== 'takeaway' && (
+            <span className="ml-auto truncate rounded-lg bg-white/10 px-3 py-1 text-base font-bold text-white">
+              {selectedTable ? `Table ${selectedTable.table_no}` : 'Table'}{existingOrder && <span className="font-semibold text-slate-300"> · #{existingOrder.order_number}</span>}
+            </span>
+          )}
           {mode === 'takeaway' && (
-            <span className="flex items-center gap-1 whitespace-nowrap rounded-lg bg-emerald-800/50 px-3 py-1 text-sm font-bold text-emerald-300">
+            <span className="ml-auto flex items-center gap-1 whitespace-nowrap rounded-lg bg-emerald-800/50 px-3 py-1 text-sm font-bold text-emerald-300">
               <Package size={12} /> Takeaway
             </span>
           )}
         </div>
-        {(selectedTable || existingOrder) && <p className="mt-1 truncate text-sm font-bold text-white">{selectedTable ? `Table ${selectedTable.table_no}` : 'Takeaway'}{existingOrder && <span className="font-semibold text-slate-400"> · #{existingOrder.order_number}</span>}</p>}
         <OrderStats order={existingOrder} />
       </div>
 
-      <div ref={listRef} className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden bg-slate-50 p-2">
-        {height > 0 && rows.length === 0 && (
+      <div ref={listRef} className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto bg-slate-50 p-2 [scrollbar-width:thin]">
+        {rows.length === 0 && (
           <div className="flex flex-1 flex-col items-center justify-center px-4 text-center text-slate-400">
             <ShoppingBag size={40} className="mb-2 text-slate-300" />
             <p className="text-sm font-semibold text-slate-500">Cart is empty</p>
             <p className="mt-1 text-xs">Tap items to add</p>
-            {popularItems.length > 0 && (
-              <div className="mt-4 flex flex-wrap justify-center gap-2">
-                {popularItems.map((item) => (
-                  <button key={item.id} type="button" onClick={() => { useCartStore.getState().addItem(item, mode); recordPick(item.id); }} className="h-12 cursor-pointer rounded-full border border-slate-200 bg-white px-4 text-sm font-bold text-slate-800 shadow-sm active:scale-95">
-                    + {item.item_name}
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
         )}
 
-        {height > 0 && visible.map((row) => (row.kitchen ? <KitchenRow key={row.key} item={row.item} /> : <CartLine key={row.key} item={row.item} />))}
-
-        {!fitsAll && (
-          <div className="mt-auto flex shrink-0 items-center gap-1.5" style={{ height: PAGER_H - ROW_GAP }}>
-            <button
-              type="button"
-              aria-label="Previous items"
-              disabled={current === 0}
-              onClick={() => setPage(current - 1)}
-              className="flex h-full flex-1 cursor-pointer items-center justify-center rounded-xl bg-slate-900 text-white transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
-            >
-              <ChevronUp size={20} />
-            </button>
-            <span className="w-14 text-center text-xs font-bold text-slate-500">{current + 1} / {pages}</span>
-            <button
-              type="button"
-              aria-label="Next items"
-              disabled={current >= pages - 1}
-              onClick={() => setPage(current + 1)}
-              className="flex h-full flex-1 cursor-pointer items-center justify-center rounded-xl bg-slate-900 text-white transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
-            >
-              <ChevronDown size={20} />
-            </button>
-          </div>
-        )}
+        {rows.map((row) => (row.kitchen ? <KitchenRow key={row.key} item={row.item} /> : <CartLine key={row.key} item={row.item} />))}
       </div>
 
       <div className="shrink-0 space-y-2 border-t border-slate-200 bg-white p-3">

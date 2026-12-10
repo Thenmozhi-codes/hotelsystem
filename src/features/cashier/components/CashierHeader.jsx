@@ -2,13 +2,14 @@ import { Bell, ShieldCheck, UtensilsCrossed } from 'lucide-react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useActiveOrders } from '../../orders/hooks';
+import KioskClock from '../../../shared/ui/KioskClock';
 
 const initials = (name = '') => name.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || 'U';
 
 const iconBtn = 'relative flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 active:scale-95';
 
 /** Top bar of the cashier screens: logo, food-ready bell and the signed-in user. Page links are in the bottom dock. */
-export default function CashierHeader() {
+export default function CashierHeader({ pageTitle = '' }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const orders = useActiveOrders().data ?? [];
@@ -24,13 +25,16 @@ export default function CashierHeader() {
         <span className="hidden text-lg font-bold tracking-tight text-slate-900 sm:block">HotelSystem</span>
       </button>
 
-      <div className="min-w-0 flex-1">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        {pageTitle && <h1 className="truncate text-lg font-bold leading-tight text-slate-900 sm:text-xl">{pageTitle}</h1>}
         {isAdmin && (
-          <NavLink to="/admin" className="inline-flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-slate-700 hover:bg-slate-100">
+          <NavLink to="/admin" className="ml-auto inline-flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-slate-700 hover:bg-slate-100">
             <ShieldCheck size={18} /> <span className="hidden lg:inline">Admin</span>
           </NavLink>
         )}
       </div>
+
+      {pageTitle && <div className="shrink-0 scale-[0.82] origin-right sm:scale-90 lg:scale-100"><KioskClock /></div>}
 
       <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
         <button

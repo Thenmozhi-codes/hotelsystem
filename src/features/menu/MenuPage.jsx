@@ -20,7 +20,8 @@ import {
 import { useMenuStore } from './store';
 import { ADMIN_ROWS_PER_PAGE, filterAdminItems, filterCategories } from './utils';
 
-export default function MenuPage() {
+/** `fixedTab` shows only that list ('items' or 'categories'), e.g. the Department page is the categories list. */
+export default function MenuPage({ fixedTab = null }) {
   const itemsQ = useAllMenuItems();
   const categoriesQ = useAllCategories();
   const toggleStock = useToggleStockout();
@@ -28,7 +29,8 @@ export default function MenuPage() {
   const removeCategory = useDeleteCategory();
   useStockoutToast(); // "X is now out of stock" toast, as on the other screens
 
-  const { tab, search, categoryFilter, page: requestedPage, itemEditingId, categoryEditingId } = useMenuStore();
+  const { tab: storeTab, search, categoryFilter, page: requestedPage, itemEditingId, categoryEditingId } = useMenuStore();
+  const tab = fixedTab ?? storeTab;
   const ui = useMenuStore.getState();
 
   // Leaving the page must not bring back a half-finished dialog, search or page next time.
@@ -72,24 +74,24 @@ export default function MenuPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">Menu Management</h1>
-          <p className="text-slate-500">Manage your categories and menu items</p>
+          <h1 className="text-2xl font-bold text-slate-800">{fixedTab === 'categories' ? 'Department' : fixedTab === 'items' ? 'Menu settings' : 'Menu Management'}</h1>
+          <p className="text-slate-500">{fixedTab === 'categories' ? 'Departments group your menu items (also called categories)' : 'Manage your categories and menu items'}</p>
         </div>
         <div className="flex gap-3">
-          <button
+          {fixedTab !== 'items' && <button
             onClick={() => ui.openCategoryForm('new')}
             className="bg-white cursor-pointer border border-slate-200 text-slate-700 hover:bg-slate-50 px-4 py-2 rounded-lg flex items-center gap-2 shadow-sm transition-colors"
           >
             <Plus size={20} />
-            <span className="hidden sm:inline">Add Category</span>
-          </button>
-          <button
+            <span className="hidden sm:inline">{fixedTab === 'categories' ? 'Add Department' : 'Add Category'}</span>
+          </button>}
+          {fixedTab !== 'categories' && <button
             onClick={() => ui.openItemForm('new')}
             className="bg-primary cursor-pointer hover:bg-primary-hover text-white px-4 py-2 rounded-lg flex items-center gap-2 shadow-sm transition-colors"
           >
             <Plus size={20} />
             <span className="hidden sm:inline">Add Item</span>
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -101,6 +103,7 @@ export default function MenuPage() {
         categoryFilter={categoryFilter}
         onCategoryFilter={ui.setCategoryFilter}
         categories={categories}
+        hideTabs={!!fixedTab}
       />
 
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col">

@@ -1,7 +1,7 @@
 import { getMenuItemFallbackImage, getMenuItemImage } from '../../../utils/menuItemImage';
 import { recordPick, readPref, usePopularItems, writePref } from '../../pos/popularity';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ImageIcon, LayoutList, PackageX, Search, Trash2, X } from 'lucide-react';
+import { ArrowLeft, ImageIcon, LayoutList, PackageX, Search, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import Badge from '../../../shared/ui/Badge';
 import { selectCartCount, selectQuantityOf, useCartStore } from '../../cart/store';
@@ -9,7 +9,7 @@ import { useToggleStockout } from '../../menu/hooks';
 import { filterMenu, getUnitPrice } from '../../menu/utils';
 import FoodTypeMark from '../../pos/components/FoodTypeMark';
 import { formatPriceShort, quickAddTarget, rankMenuMatches } from '../../pos/utils';
-import { clamp, fitRows, pageCount, useElementSize, useTapToConfirm } from '../kiosk';
+import { clamp, useElementSize, useTapToConfirm } from '../kiosk';
 import { useCashierStore } from '../store';
 import { confirmStockToggle } from './confirmStockToggle';
 
@@ -23,8 +23,17 @@ const GAP = 8;
 
 // Left category rail
 const CAT_H = 60;
-const CAT_GAP = 6;
-const CAT_PAGER_H = 52;
+
+/**
+ * Quick add without a popup: show ALL items in the tile grid, clear the search and put the cursor in the search box,
+ * so a code like "12" or "3*12" can be typed straight away. `store` is the cashier or server store.
+ */
+export function quickAddMode(store) {
+  const state = store.getState();
+  state.setActiveCategory('all');
+  state.setSearchQuery('');
+  document.getElementById(MENU_SEARCH_ID)?.focus();
+}
 
 /** "3*12" = 3 of item 12. Everything after the * is the search text. */
 const parseSearch = (text) => {
@@ -64,7 +73,7 @@ function NavButton({ label, Icon, tone = 'light', onClick, disabled, active, tit
 
 // ───────────── Menu tile (one button) ─────────────
 
-const MenuTile = memo(function MenuTile({ item, mode, active, stockMode, onPick, compact }) {
+const MenuTile = memo(function MenuTile({ item, idx, mode, active, stockMode, onPick, compact }) {
   const qty = useCartStore(selectQuantityOf(item.id));
   const available = !!item.is_available;
   const photo = compact ? null : getMenuItemImage(item);
@@ -77,6 +86,7 @@ const MenuTile = memo(function MenuTile({ item, mode, active, stockMode, onPick,
   return (
     <button
       type="button"
+      data-tile-idx={idx}
       onClick={() => onPick(item)}
       disabled={!stockMode && !available}
       className={`relative flex min-h-0 min-w-0 cursor-pointer select-none flex-col justify-between overflow-hidden rounded-xl border-2 p-2 text-left transition-colors active:scale-[0.97] disabled:cursor-not-allowed ${tone} ${
@@ -115,113 +125,33 @@ const MenuTile = memo(function MenuTile({ item, mode, active, stockMode, onPick,
 // ───────────── Category rail (left) ─────────────
 
 function CategoryRail({ categories, menu, activeCategory, onSelect }) {
-  const [ref, { height }] = useElementSize();
-  const [page, setPage] = useState(0);
-
   const counts = useMemo(() => {
     const byCategory = new Map();
     for (const item of menu) byCategory.set(item.category_id, (byCategory.get(item.category_id) ?? 0) + 1);
     return byCategory;
   }, [menu]);
 
-  const { perPage, fitsAll } = fitRows({ total: categories.length, height, rowHeight: CAT_H, gap: CAT_GAP, pagerHeight: CAT_PAGER_H });
-  const pages = pageCount(categories.length, perPage);
-  const current = clamp(page, 0, pages - 1);
-  const visible = categories.slice(current * perPage, (current + 1) * perPage);
-
   return (
-    <nav ref={ref} className="flex w-28 shrink-0 flex-col gap-1.5 overflow-hidden border-r border-slate-200 bg-white p-2 xl:w-36">
-      {height > 0 &&
-        visible.map((cat) => {
-          const active = activeCategory === cat.id;
-          const count = cat.id === 'all' ? menu.length : cat.count ?? counts.get(cat.id) ?? 0;
-          return (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => onSelect(cat.id)}
-              style={{ height: CAT_H }}
-              className={`flex shrink-0 cursor-pointer flex-col items-center justify-center rounded-lg border px-1 text-center transition-colors active:scale-95 ${
-                active ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              <span className="line-clamp-2 text-sm font-semibold leading-tight">{cat.name}</span>
-              <span className={`text-xs font-medium ${active ? 'text-white/60' : 'text-slate-400'}`}>{count}</span>
-            </button>
-          );
-        })}
-
-      {!fitsAll && (
-        <div className="mt-auto flex shrink-0 gap-1.5" style={{ height: CAT_PAGER_H - CAT_GAP }}>
+    <nav className="flex w-28 shrink-0 flex-col gap-1.5 overflow-y-auto border-r border-slate-200 bg-white p-2 xl:w-36">
+      {categories.map((cat) => {
+        const active = activeCategory === cat.id;
+        const count = cat.id === 'all' ? menu.length : cat.count ?? counts.get(cat.id) ?? 0;
+        return (
           <button
+            key={cat.id}
             type="button"
-            aria-label="Previous categories"
-            disabled={current === 0}
-            onClick={() => setPage(current - 1)}
-            className="flex h-11 flex-1 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-800 transition-colors hover:bg-slate-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
+            onClick={() => onSelect(cat.id)}
+            style={{ height: CAT_H }}
+            className={`flex shrink-0 cursor-pointer flex-col items-center justify-center rounded-lg border px-1 text-center transition-colors active:scale-95 ${
+              active ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            }`}
           >
-            <ChevronUp size={20} />
+            <span className="line-clamp-2 text-sm font-semibold leading-tight">{cat.name}</span>
+            <span className={`text-xs font-medium ${active ? 'text-white/60' : 'text-slate-400'}`}>{count}</span>
           </button>
-          <button
-            type="button"
-            aria-label="Next categories"
-            disabled={current >= pages - 1}
-            onClick={() => setPage(current + 1)}
-            className="flex h-11 flex-1 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-800 transition-colors hover:bg-slate-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
-          >
-            <ChevronDown size={20} />
-          </button>
-        </div>
-      )}
+        );
+      })}
     </nav>
-  );
-}
-
-// ───────────── Page bar (under the grid) ─────────────
-
-function PageBar({ page, pages, total, onPage }) {
-  return (
-    <div className="flex h-16 shrink-0 items-center gap-3 border-t border-slate-200 bg-white px-3">
-      <button
-        type="button"
-        onClick={() => onPage(page - 1)}
-        disabled={page === 0}
-        className="flex h-12 min-w-28 cursor-pointer items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
-      >
-        <ChevronLeft size={20} /> Prev
-      </button>
-
-      <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1">
-        <div className="flex items-center gap-1.5">
-          {pages <= 12 ? (
-            Array.from({ length: pages }, (_, i) => (
-              <button
-                key={i}
-                type="button"
-                aria-label={`Page ${i + 1}`}
-                onClick={() => onPage(i)}
-                className={`h-2.5 cursor-pointer rounded-full transition-all ${i === page ? 'w-6 bg-slate-900' : 'w-2.5 bg-slate-300 hover:bg-slate-400'}`}
-              />
-            ))
-          ) : (
-            <span className="text-xs font-semibold text-slate-400">…</span>
-          )}
-        </div>
-        <p className="max-w-full truncate text-sm font-semibold text-slate-500">
-          Page {page + 1} / {pages} · {total} item{total === 1 ? '' : 's'}
-          <span className="ml-2 hidden text-slate-400 2xl:inline">↑↓←→ select · Enter add · 3*12 qty · PgUp/PgDn page · Esc clear</span>
-        </p>
-      </div>
-
-      <button
-        type="button"
-        onClick={() => onPage(page + 1)}
-        disabled={page >= pages - 1}
-        className="flex h-12 min-w-28 cursor-pointer items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
-      >
-        Next <ChevronRight size={20} />
-      </button>
-    </div>
   );
 }
 
@@ -232,7 +162,7 @@ function PageBar({ page, pages, total, onPage }) {
  * the server store when the waiter screen reuses this panel). `allowStock` shows the Stock-mode button.
  * `actions` are extra navbar buttons: { id, label, Icon, tone, onClick, title?, hidden? }.
  */
-export default function CashierMenuPanel({ menu, categories, selectedTable, onBack, store = useCashierStore, allowStock = true, actions = [], slimNav = false }) {
+export default function CashierMenuPanel({ menu, categories, selectedTable, onBack, store = useCashierStore, allowStock = true, actions = [], slimNav = false, showBack = false }) {
   const useStore = store;
   const mode = useStore((s) => s.mode);
   const activeCategory = useStore((s) => s.activeCategory);
@@ -245,10 +175,11 @@ export default function CashierMenuPanel({ menu, categories, selectedTable, onBa
 
   const inputRef = useRef(null);
   const [gridRef, { width, height }] = useElementSize();
-  const [page, setPage] = useState(0);
+  const scrollRef = useRef(null);
   const [focusIdx, setFocusIdx] = useState(-1); // keyboard-highlighted tile (index in `filtered`), -1 = none
   const [stockMode, setStockMode] = useState(false);
-  const [compact, setCompact] = useState(() => readPref('pos.menuCompact', '0') === '1');
+  const [compactPref, setCompact] = useState(() => readPref('pos.menuCompact', '0') === '1');
+  const compact = slimNav ? false : compactPref; // the waiter screen always shows photos (no toggle)
   const [diet, setDiet] = useState('all'); // all | veg | non_veg
   const popular = usePopularItems(menu);
   const railCategories = useMemo(() => {
@@ -267,13 +198,14 @@ export default function CashierMenuPanel({ menu, categories, selectedTable, onBa
     return diet === 'all' ? base : base.filter((i) => (diet === 'veg' ? i.food_type === 'veg' : i.food_type !== 'veg'));
   }, [menu, activeCategory, term, popular, diet]);
 
-  // Columns/rows that fit the free space: no page scroll, ever.
-  const cols = Math.max(2, Math.floor((width + GAP) / (TILE_MIN_W + GAP)));
-  const rows = Math.max(1, Math.floor((height + GAP) / ((compact ? TILE_MIN_H_COMPACT : TILE_MIN_H) + GAP)));
-  const perPage = cols * rows;
-  const pages = pageCount(filtered.length, perPage);
-  const current = clamp(page, 0, pages - 1);
-  const visible = filtered.slice(current * perPage, (current + 1) * perPage);
+  // No pages: every item is shown and the grid scrolls. Columns fit the width; the tile height is what a screenful
+  // of whole rows gives, so tiles keep their size and the last row never gets cut in half when the grid is at the top.
+  const availW = Math.max(0, width - 16);
+  const availH = Math.max(0, height - 16);
+  const cols = Math.max(2, Math.floor((availW + GAP) / (TILE_MIN_W + GAP)));
+  const minH = compact ? TILE_MIN_H_COMPACT : TILE_MIN_H;
+  const rowsFit = Math.max(1, Math.floor((availH + GAP) / (minH + GAP)));
+  const tileH = Math.max(minH, Math.floor((availH - GAP * (rowsFit - 1)) / rowsFit));
 
   const focusSearch = useCallback(() => inputRef.current?.focus({ preventScroll: true }), []);
 
@@ -283,14 +215,15 @@ export default function CashierMenuPanel({ menu, categories, selectedTable, onBa
 
   // New category / new search text: back to the first page, first match highlighted while searching.
   useEffect(() => {
-    setPage(0);
+    scrollRef.current?.scrollTo({ top: 0 });
     setFocusIdx(term ? 0 : -1);
   }, [activeCategory, term]);
 
-  // The page follows the highlighted tile.
+  // The grid scrolls to keep the highlighted tile in view.
   useEffect(() => {
-    if (focusIdx >= 0 && perPage > 0) setPage(Math.floor(focusIdx / perPage));
-  }, [focusIdx, perPage]);
+    if (focusIdx < 0) return;
+    scrollRef.current?.querySelector(`[data-tile-idx="${focusIdx}"]`)?.scrollIntoView({ block: 'nearest' });
+  }, [focusIdx]);
 
   // Typing anywhere (even after tapping a button) goes to the search box.
   useEffect(() => {
@@ -328,17 +261,19 @@ export default function CashierMenuPanel({ menu, categories, selectedTable, onBa
     [stockMode, addPicked, toggleStock.mutate, focusSearch]
   );
 
-  const goToPage = (next) => {
+  // PgUp / PgDn scroll the grid by one screenful.
+  const scrollScreen = (direction) => {
     setFocusIdx(-1);
-    setPage(clamp(next, 0, pages - 1));
+    scrollRef.current?.scrollBy({ top: direction * Math.max(120, availH - 40), behavior: 'smooth' });
   };
 
   const handleSearchKeyDown = (event) => {
     const last = filtered.length - 1;
+    const firstVisibleIndex = () => Math.min(Math.max(0, last), Math.floor((scrollRef.current?.scrollTop ?? 0) / (tileH + GAP)) * cols);
     const move = (delta) => {
       event.preventDefault();
       if (last < 0) return;
-      setFocusIdx((idx) => (idx < 0 ? current * perPage : clamp(idx + delta, 0, last)));
+      setFocusIdx((idx) => (idx < 0 ? firstVisibleIndex() : clamp(idx + delta, 0, last)));
     };
 
     switch (event.key) {
@@ -348,10 +283,10 @@ export default function CashierMenuPanel({ menu, categories, selectedTable, onBa
       case 'ArrowUp': return move(-cols);
       case 'PageDown':
         event.preventDefault();
-        return goToPage(current + 1);
+        return scrollScreen(1);
       case 'PageUp':
         event.preventDefault();
-        return goToPage(current - 1);
+        return scrollScreen(-1);
       case 'Escape':
         setSearchQuery('');
         return setFocusIdx(-1);
@@ -435,19 +370,29 @@ export default function CashierMenuPanel({ menu, categories, selectedTable, onBa
           <div className="flex shrink-0 items-center gap-2">
             <div className="flex h-12 overflow-hidden rounded-lg border border-slate-200 bg-white" role="group" aria-label="Veg filter">
               {[['all', 'All'], ['veg', 'Veg'], ['non_veg', 'Non-veg']].map(([id, label]) => (
-                <button key={id} type="button" onClick={() => { setDiet(id); setPage(0); }} className={`cursor-pointer px-3 text-sm font-semibold ${diet === id ? (id === 'veg' ? 'bg-green-600 text-white' : id === 'non_veg' ? 'bg-red-600 text-white' : 'bg-slate-900 text-white') : 'text-slate-600 hover:bg-slate-50'}`}>{label}</button>
+                <button key={id} type="button" onClick={() => setDiet(id)} className={`cursor-pointer px-3 text-sm font-semibold ${diet === id ? (id === 'veg' ? 'bg-green-600 text-white' : id === 'non_veg' ? 'bg-red-600 text-white' : 'bg-slate-900 text-white') : 'text-slate-600 hover:bg-slate-50'}`}>{label}</button>
               ))}
             </div>
-            <button type="button" aria-label={compact ? 'Show photos' : 'Compact tiles'} title={compact ? 'Show photos' : 'Compact tiles'} onClick={() => { const next = !compact; setCompact(next); writePref('pos.menuCompact', next ? '1' : '0'); setPage(0); }} className={`flex h-12 w-12 cursor-pointer items-center justify-center rounded-lg border ${compact ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700'}`}>
+            {!slimNav && <button type="button" aria-label={compact ? 'Show photos' : 'Compact tiles'} title={compact ? 'Show photos' : 'Compact tiles'} onClick={() => { const next = !compact; setCompact(next); writePref('pos.menuCompact', next ? '1' : '0'); }} className={`flex h-12 w-12 cursor-pointer items-center justify-center rounded-lg border ${compact ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700'}`}>
               {compact ? <ImageIcon size={20} /> : <LayoutList size={20} />}
-            </button>
+            </button>}
+            {slimNav && showBack && (
+              <button type="button" onClick={onBack} className="flex h-12 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-base font-semibold text-slate-700 active:scale-95">
+                <ArrowLeft size={18} /> Back
+              </button>
+            )}
+            {slimNav && allowStock && (
+              <button type="button" aria-pressed={stockMode} title="Tap items to mark them out of stock / back in stock" onClick={() => { setStockMode((on) => !on); focusSearch(); }} className={`flex h-12 cursor-pointer items-center gap-2 rounded-lg border px-4 text-base font-semibold active:scale-95 ${stockMode ? 'border-danger bg-danger text-white' : 'border-slate-200 bg-white text-slate-700'}`}>
+                <PackageX size={18} /> {stockMode ? 'Stock ON' : 'Stock'}
+              </button>
+            )}
             {slimNav && actions.filter((a) => !a.hidden).map(({ id, label, Icon, title, onClick }) => (
               <button key={id} type="button" title={title} onClick={() => { onClick(); focusSearch(); }} className="flex h-12 cursor-pointer items-center gap-2 rounded-lg bg-slate-900 px-4 text-base font-semibold text-white active:scale-95">
                 <Icon size={18} /> {label}
               </button>
             ))}
-            {mode === 'dinein' && selectedTable && <Badge tone="primary" className="px-3.5 py-2.5 text-base">Table {selectedTable.table_no}</Badge>}
-            {mode === 'takeaway' && <Badge tone="success" className="px-3.5 py-2.5 text-base">Takeaway</Badge>}
+            {!slimNav && mode === 'dinein' && selectedTable && <Badge tone="primary" className="px-3.5 py-2.5 text-base">Table {selectedTable.table_no}</Badge>}
+            {!slimNav && mode === 'takeaway' && <Badge tone="success" className="px-3.5 py-2.5 text-base">Takeaway</Badge>}
           </div>
         </div>
       </div>
@@ -462,27 +407,21 @@ export default function CashierMenuPanel({ menu, categories, selectedTable, onBa
             </div>
           )}
 
-          {/* The grid fills exactly the free space; extra slots stay empty so the layout never jumps. */}
-          <div ref={gridRef} className="relative min-h-0 flex-1 overflow-hidden p-2">
-            {width > 0 && height > 0 && (
-              <div
-                className="grid h-full w-full"
-                style={{ gap: GAP, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}
-              >
-                {visible.map((item, i) => (
-                  <MenuTile key={item.id} item={item} mode={mode} active={current * perPage + i === focusIdx} stockMode={stockMode} onPick={handlePick} compact={compact} />
-                ))}
-                {Array.from({ length: Math.max(0, perPage - visible.length) }, (_, i) => (
-                  <div key={`empty-${i}`} className="rounded-xl border border-dashed border-slate-200" />
-                ))}
-              </div>
-            )}
+          {/* All items, one scrolling grid (no pages). */}
+          <div ref={gridRef} className="relative min-h-0 flex-1 overflow-hidden">
+            <div ref={scrollRef} className="h-full overflow-y-auto p-2 [scrollbar-width:thin]">
+              {width > 0 && height > 0 && (
+                <div className="grid" style={{ gap: GAP, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridAutoRows: `${tileH}px` }}>
+                  {filtered.map((item, i) => (
+                    <MenuTile key={item.id} idx={i} item={item} mode={mode} active={i === focusIdx} stockMode={stockMode} onPick={handlePick} compact={compact} />
+                  ))}
+                </div>
+              )}
+            </div>
             {filtered.length === 0 && (
               <div className="pointer-events-none absolute inset-x-0 top-1/2 text-center font-semibold text-slate-400">No items found</div>
             )}
           </div>
-
-          <PageBar page={current} pages={pages} total={filtered.length} onPage={goToPage} />
         </div>
       </div>
     </div>

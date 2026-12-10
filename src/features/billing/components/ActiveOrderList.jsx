@@ -48,7 +48,7 @@ export default function ActiveOrderList({ orders, tableById, userId, selectedId,
                 </p>
               </div>
               <div className="text-right tabular-nums">
-                <p className="text-base font-semibold text-slate-900">₹{parseFloat(order.total_amount).toFixed(0)}</p>
+                <p className="text-sm font-semibold text-slate-900">₹{parseFloat(order.total_amount).toFixed(0)}</p>
                 {mins !== null && (
                   <p className={`text-xs font-semibold ${mins >= 45 ? 'text-danger' : mins >= 30 ? 'text-st-occupied' : 'text-slate-500'}`}>{mins} min</p>
                 )}

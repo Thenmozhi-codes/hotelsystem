@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Command, ReceiptText } from 'lucide-react';
 import { toast } from 'sonner';
@@ -9,13 +9,12 @@ import Spinner from '../../shared/ui/Spinner';
 import BillingScreen from '../billing/BillingScreen';
 import { isLockedByOther } from '../billing/utils';
 import { useCartStore } from '../cart/store';
-import CommandPalette from '../pos/components/CommandPalette';
 import { useHotkeys } from '../pos/hooks';
 import { useActiveCategories, useActiveMenu } from '../menu/hooks';
 import { useActiveOrders, useOrder, usePlaceOrder } from '../orders/hooks';
 import { useTableLock, useTables } from '../tables/hooks';
 import CashierCartPanel from './components/CashierCartPanel';
-import CashierMenuPanel, { MENU_SEARCH_ID } from './components/CashierMenuPanel';
+import CashierMenuPanel, { MENU_SEARCH_ID, quickAddMode } from './components/CashierMenuPanel';
 import CashierTableGrid from './components/CashierTableGrid';
 import CashierTakeawayGrid from './components/CashierTakeawayGrid';
 import ModeTabs from './components/ModeTabs';
@@ -43,7 +42,6 @@ export default function CashierOrderPage() {
   const placeOrder = usePlaceOrder();
   const fitRef = useFitViewport(); // keeps the order screen inside the browser window
   const placing = useRef(false); // isPending lags a tick behind; guard fast double taps synchronously
-  const [paletteOpen, setPaletteOpen] = useState(false);
 
   const lockTable = useTableLock(selectedTableId);
   useStockoutToast();
@@ -102,15 +100,10 @@ export default function CashierOrderPage() {
     );
   };
 
-  // A palette left open must not survive leaving the order screen.
-  useEffect(() => {
-    if (view !== 'order') setPaletteOpen(false);
-  }, [view]);
-
   // Keyboard shortcuts while taking an order: Ctrl+K quick add, / search, Ctrl+Enter send.
   useHotkeys(
     {
-      'mod+k': () => setPaletteOpen(true),
+      'mod+k': () => quickAddMode(useCashierStore),
       '/': () => {
         document.getElementById(MENU_SEARCH_ID)?.focus();
       },
@@ -118,7 +111,7 @@ export default function CashierOrderPage() {
         handlePlaceOrder();
       },
     },
-    view === 'order' && !paletteOpen
+    view === 'order'
   );
 
   // ── Loading / error ──
@@ -151,9 +144,11 @@ export default function CashierOrderPage() {
           categories={categoriesQ.data}
           selectedTable={selectedTable}
           onBack={handleBack}
-          onOpenPalette={() => setPaletteOpen(true)}
+          allowStock
+          slimNav
+          showBack
           actions={[
-            { id: 'quick', label: 'Quick add', Icon: Command, tone: 'light', title: 'Quick add (Ctrl+K)', onClick: () => setPaletteOpen(true) },
+            { id: 'quick', label: 'Quick add', Icon: Command, tone: 'light', title: 'Quick add (Ctrl+K)', onClick: () => quickAddMode(useCashierStore) },
             {
               id: 'bill',
               label: 'Bill',
@@ -178,7 +173,6 @@ export default function CashierOrderPage() {
           />
         </aside>
 
-        {paletteOpen && <CommandPalette menu={menuQ.data} mode={mode} onClose={() => setPaletteOpen(false)} />}
       </div>
     );
   }

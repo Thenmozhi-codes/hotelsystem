@@ -5,8 +5,7 @@ import { useNow } from '../../../shared/hooks/useNow';
 import PaidScreen from './PaidScreen';
 import PaymentModal from './PaymentModal';
 import ConfirmDeleteModal from '../../orders/components/ConfirmDeleteModal';
-import PriceEditModal from '../../orders/components/PriceEditModal';
-import { useDeleteOrderItem, useUpdateItemPrice } from '../../orders/hooks';
+import { useDeleteOrderItem } from '../../orders/hooks';
 import { useBillingForm, useCompleteBilling } from '../hooks';
 import { computeTotals, hasLiveItems, isLockedByOther } from '../utils';
 import BillingItems from './BillingItems';
@@ -15,6 +14,7 @@ import TotalsCard from './TotalsCard';
 import InvoicePreview from './InvoicePreview';
 import MergeOrdersModal from './MergeOrdersModal';
 import SplitBillModal from './SplitBillModal';
+import EditOrderItemModal from './EditOrderItemModal';
 
 /**
  * Bill one order. Mount with key={order.id}. `table` is the live table row (for lock state),
@@ -29,23 +29,31 @@ export default function BillingWorkspace({ order, table, userId, onBack, onDone,
   const [dialog, setDialog] = useState(null); // 'merge' | 'split' while that dialog is open
   const complete = useCompleteBilling();
   const inFlight = useRef(false); // isPending lags a tick behind, so a fast double tap needs a synchronous guard
-  const updatePrice = useUpdateItemPrice(order.id);
   const deleteItem = useDeleteOrderItem(order.id);
+  const [itemDrafts, setItemDrafts] = useState({});
+  const [editingItem, setEditingItem] = useState(null);
 
   const items = order.items ?? [];
+  const displayItems = items.map((item) => itemDrafts[item.id] ?? item);
+  const displayOrder = { ...order, items: displayItems };
+  const hasLocalEdits = Object.keys(itemDrafts).length > 0;
   const now = useNow(30_000);
-  const cooking = items.filter((i) => ['ordered', 'preparing'].includes(i.status)).length;
-  const totals = computeTotals(order, form.discountType, form.discountValue, form.invoiceType);
+  const cooking = displayItems.filter((i) => ['ordered', 'preparing'].includes(i.status)).length;
+  const totals = computeTotals(displayOrder, form.discountType, form.discountValue, form.invoiceType);
   // A discount that wipes out the bill would create an invoice the server then refuses to take payment for (it needs > 0).
-  const overDiscounted = hasLiveItems(order) && totals.grandTotal <= 0;
+  const overDiscounted = hasLiveItems(displayOrder) && totals.grandTotal <= 0;
   const locked = isLockedByOther(table, userId);
   const canMerge = !!order.table_id && order.order_type !== 'takeaway';
-  const canSplit = items.filter((i) => i.status !== 'cancelled').length > 1;
+  const canSplit = displayItems.filter((i) => i.status !== 'cancelled').length > 1;
 
   const handleComplete = (received = totals.grandTotal) => {
     if (inFlight.current) return;
     if (locked) {
       toast.error(`Table locked by ${table.locked_by_name || 'a waiter'}`);
+      return;
+    }
+    if (hasLocalEdits) {
+      toast.error('Discard frontend-only item edits before billing. Backend save support is required to bill these changes.');
       return;
     }
     if (overDiscounted) return;
@@ -65,13 +73,7 @@ export default function BillingWorkspace({ order, table, userId, onBack, onDone,
     inFlight.current = true;
   };
 
-  const confirmPrice = () => {
-    if (!form.editingPrice || !form.priceInput) return;
-    updatePrice.mutate(
-      { itemId: form.editingPrice.itemId, newPrice: parseFloat(form.priceInput) },
-      { onSuccess: form.cancelPriceEdit }
-    );
-  };
+
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-slate-50">
@@ -88,12 +90,12 @@ export default function BillingWorkspace({ order, table, userId, onBack, onDone,
         </div>
         <div className="flex items-center gap-3">
           {canMerge && (
-            <button type="button" disabled={locked} onClick={() => setDialog('merge')} className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="button" disabled={locked || hasLocalEdits} onClick={() => setDialog('merge')} className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50">
               <Combine size={18} /> Merge
             </button>
           )}
           {canSplit && (
-            <button type="button" disabled={locked} onClick={() => setDialog('split')} className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="button" disabled={locked || hasLocalEdits} onClick={() => setDialog('split')} className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50">
               <Split size={18} /> Split
             </button>
           )}
@@ -116,7 +118,18 @@ export default function BillingWorkspace({ order, table, userId, onBack, onDone,
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
           <div className="mx-auto max-w-xl rounded-lg border border-slate-200 bg-white px-5 py-3">
-            <BillingItems items={items} locked={locked} onEditPrice={form.startPriceEdit} onDelete={form.setConfirmDeleteId} />
+            {hasLocalEdits && (
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900">
+                <span>Unsaved frontend edits are active. They will not be included in the server invoice.</span>
+                <button type="button" onClick={() => setItemDrafts({})} className="font-bold underline underline-offset-2">Discard edits</button>
+              </div>
+            )}
+            <BillingItems
+              items={displayItems}
+              locked={locked}
+              onEditItem={setEditingItem}
+              onDelete={form.setConfirmDeleteId}
+            />
             <TotalsCard totals={totals} />
           </div>
         </div>
@@ -124,7 +137,7 @@ export default function BillingWorkspace({ order, table, userId, onBack, onDone,
         <aside className="flex max-h-[60%] min-h-0 shrink-0 flex-col border-t border-slate-200 bg-white lg:max-h-none lg:w-80 lg:border-l lg:border-t-0">
           <div className="shrink-0 border-b border-slate-100 px-4 py-2">
             <p className="text-[13px] text-slate-500">To collect</p>
-            <p className="text-[40px] font-semibold leading-tight tabular-nums text-slate-900">₹{totals.grandTotal.toFixed(2)}</p>
+            <p className="text-[32px] font-semibold leading-tight tabular-nums text-slate-900 sm:text-[26px]">₹{totals.grandTotal.toFixed(2)}</p>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-2">
             {cooking > 0 && <p className="mb-2 rounded-lg bg-st-occupied-soft px-3 py-2 text-sm font-semibold text-st-occupied">{cooking} {cooking === 1 ? 'item is' : 'items are'} not ready yet</p>}
@@ -137,18 +150,18 @@ export default function BillingWorkspace({ order, table, userId, onBack, onDone,
               <Eye size={22} />
             </button>
             <button
-              onClick={() => { if (locked) toast.error(`Table locked by ${table.locked_by_name || 'a waiter'}`); else if (!overDiscounted) setPayOpen(true); }}
-              disabled={locked || overDiscounted || complete.isPending}
+              onClick={() => { if (locked) toast.error(`Table locked by ${table.locked_by_name || 'a waiter'}`); else if (hasLocalEdits) toast.error('Discard frontend-only edits before billing.'); else if (!overDiscounted) setPayOpen(true); }}
+              disabled={locked || hasLocalEdits || overDiscounted || complete.isPending}
               className="flex h-14 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg bg-accent text-lg font-semibold tabular-nums text-slate-900 transition-[filter,transform] hover:brightness-95 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:active:scale-100"
             >
-              <Receipt size={22} /> Pay ₹{totals.grandTotal}
+              <Receipt size={22} /> {hasLocalEdits ? 'Unsaved edits' : `Pay ₹${totals.grandTotal}`}
             </button>
           </div>
         </aside>
       </div>
 
       {payOpen && (
-        <PaymentModal total={totals.grandTotal} items={items} totals={totals} mode={form.paymentMode} onMode={form.setPaymentMode} pending={complete.isPending} title={order.table_no ?? order.order_number} onConfirm={handleComplete} onClose={() => setPayOpen(false)} />
+        <PaymentModal total={totals.grandTotal} items={displayItems} totals={totals} mode={form.paymentMode} onMode={form.setPaymentMode} pending={complete.isPending} title={order.table_no ?? order.order_number} onConfirm={handleComplete} onClose={() => setPayOpen(false)} />
       )}
       {dialog === 'merge' && <MergeOrdersModal order={order} userId={userId} onClose={() => setDialog(null)} onMerged={() => setDialog(null)} />}
       {dialog === 'split' && (
@@ -161,15 +174,16 @@ export default function BillingWorkspace({ order, table, userId, onBack, onDone,
       {paid && <PaidScreen total={totals.grandTotal} received={paid.received} title={order.table_no ?? order.order_number} onDone={onDone} />}
 
       {showPreview && (
-        <InvoicePreview order={order} table={table} totals={totals} invoiceType={form.invoiceType} paymentMode={form.paymentMode} onClose={() => setShowPreview(false)} />
+        <InvoicePreview order={displayOrder} table={table} totals={totals} invoiceType={form.invoiceType} paymentMode={form.paymentMode} onClose={() => setShowPreview(false)} />
       )}
-      <PriceEditModal
-        editing={form.editingPrice}
-        value={form.priceInput}
-        onChange={form.setPriceInput}
-        onCancel={form.cancelPriceEdit}
-        onConfirm={confirmPrice}
-        isPending={updatePrice.isPending}
+      <EditOrderItemModal
+        item={editingItem}
+        onCancel={() => setEditingItem(null)}
+        onSave={(updatedItem) => {
+          setItemDrafts((current) => ({ ...current, [updatedItem.id]: updatedItem }));
+          setEditingItem(null);
+          toast.success('Item updated in this screen. Backend persistence is not available yet.');
+        }}
       />
       <ConfirmDeleteModal
         open={!!form.confirmDeleteId}

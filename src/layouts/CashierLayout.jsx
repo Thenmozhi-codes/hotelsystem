@@ -1,11 +1,11 @@
 import { useEffect, useMemo } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, History, LogOut, Maximize, ReceiptText, RefreshCw, Utensils } from 'lucide-react';
+import { History, LogOut, Maximize, ReceiptText, RefreshCw, Utensils } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../contexts/AuthContext';
 import CashierHeader from '../features/cashier/components/CashierHeader';
-import KioskClock from '../shared/ui/KioskClock';
+import { useCashierStore } from '../features/cashier/store';
 import PageTransition from '../shared/ui/PageTransition';
 
 function Tile({ label, Icon, active, hint, onClick, disabled, danger }) {
@@ -49,6 +49,7 @@ export default function CashierLayout() {
   const isHome = pathname === '/cashier';
   const isOrder = pathname === '/cashier/take-order';
   const title = TITLES[pathname] ?? 'Cashier';
+  const cashierView = useCashierStore((s) => s.view);
 
   const go = useMemo(() => ({
     billing: () => navigate('/cashier'),
@@ -67,25 +68,8 @@ export default function CashierLayout() {
 
   return (
     <div className="flex h-screen w-full flex-col overflow-hidden bg-slate-50">
-      <CashierHeader />
-
-      {!isOrder && (
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 lg:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            {!isHome && (
-              <button
-                type="button"
-                onClick={() => navigate(-1)}
-                className="flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition-colors active:scale-95 hover:bg-slate-50"
-              >
-                <ArrowLeft size={18} /> Back
-              </button>
-            )}
-            <h1 className="truncate text-2xl font-bold leading-tight text-slate-900">{title}</h1>
-          </div>
-          <KioskClock />
-        </div>
-      )}
+      {/* Hidden while an order is being taken, so the menu gets the full height (same as the waiter screen). */}
+      {!(isOrder && cashierView === 'order') && <CashierHeader pageTitle={!isOrder ? title : ''} />}
 
       <main className={`min-h-0 flex-1 overflow-auto ${isOrder ? 'bg-white p-0' : 'bg-slate-50 p-4 lg:p-6'}`}>
         <PageTransition key={pathname}>

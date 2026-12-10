@@ -1,13 +1,12 @@
 import { memo, useState } from 'react';
-import { StickyNote, X } from 'lucide-react';
+import { Minus, Plus, StickyNote, X } from 'lucide-react';
 import Button from '../../../shared/ui/Button';
 import Modal, { ModalFooter } from '../../../shared/ui/Modal';
 import { useCartStore } from '../../cart/store';
 import { CARD_NOTE_CHIPS, toggleNoteChip } from '../../cart/utils';
-import QtyStepper from '../../pos/components/QtyStepper';
 import { formatINR } from '../../pos/utils';
 
-export const CART_ROW_H = 88;
+export const CART_ROW_H = 64; // one line per cart item
 
 /** Note dialog: a note is typed or picked from chips, so the cart row itself stays one compact line. */
 export function NoteModal({ item, onClose }) {
@@ -49,48 +48,43 @@ export function NoteModal({ item, onClose }) {
   );
 }
 
-/** One not-yet-sent cart item, always CART_ROW_H tall so the cart can be paged without scrolling. */
+/** One not-yet-sent cart item on ONE row:  name | - qty + | price | note | remove. */
 function CashierCartLine({ item }) {
   const changeQuantity = useCartStore((s) => s.changeQuantity);
   const removeItem = useCartStore((s) => s.removeItem);
   const [noteOpen, setNoteOpen] = useState(false);
   const id = item.line_id;
   const hasNote = !!item.special_instructions;
+  const stepBtn = 'flex h-full w-9 cursor-pointer items-center justify-center text-slate-500 transition-colors active:bg-slate-100';
+  const iconBtn = 'flex h-10 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg transition active:scale-95';
 
   return (
-    <div style={{ height: CART_ROW_H }} className="flex shrink-0 flex-col justify-between rounded-xl border border-slate-200 bg-white p-1.5">
-      <div className="flex items-center justify-between gap-2 px-1">
-        <h4 className="min-w-0 truncate text-base font-semibold leading-[22px] text-slate-900" title={hasNote ? `${item.item_name} — ${item.special_instructions}` : item.item_name}>
-          {item.item_name}
-        </h4>
-        <span className="shrink-0 text-base font-bold leading-[22px] text-slate-900 tabular-nums">{formatINR(item.price * item.quantity)}</span>
+    <div style={{ height: CART_ROW_H }} className="flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2">
+      <h4 className="min-w-0 flex-1 text-[15px] font-semibold leading-tight text-slate-900 line-clamp-2" title={hasNote ? `${item.item_name} — ${item.special_instructions}` : item.item_name}>
+        {item.item_name}
+        {hasNote && <span className="mt-0.5 block truncate text-xs font-medium italic text-primary">* {item.special_instructions}</span>}
+      </h4>
+
+      <div className="inline-flex h-10 shrink-0 items-center overflow-hidden rounded-lg border border-slate-200 bg-white">
+        <button type="button" aria-label="Decrease quantity" onClick={() => changeQuantity(id, -1)} className={`${stepBtn} hover:bg-danger/10 hover:text-danger`}><Minus size={16} /></button>
+        <span className="w-7 text-center text-base font-bold tabular-nums text-slate-900">{item.quantity}</span>
+        <button type="button" aria-label="Increase quantity" onClick={() => changeQuantity(id, 1)} className={`${stepBtn} hover:bg-success/10 hover:text-success`}><Plus size={16} /></button>
       </div>
 
-      <div className="flex items-center justify-between gap-1">
-        <QtyStepper value={item.quantity} onChange={(delta) => changeQuantity(id, delta)} />
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setNoteOpen(true)}
-            title={hasNote ? item.special_instructions : 'Add a note'}
-            aria-label="Add a note"
-            className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg transition active:scale-95 ${
-              hasNote ? 'bg-accent/15 text-primary' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'
-            }`}
-          >
-            <StickyNote size={20} />
-          </button>
-          <button
-            type="button"
-            onClick={() => removeItem(id)}
-            title="Remove"
-            aria-label="Remove item"
-            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition hover:bg-danger/10 hover:text-danger active:scale-95"
-          >
-            <X size={22} />
-          </button>
-        </div>
-      </div>
+      <span className="w-[3.75rem] shrink-0 text-right text-[15px] font-bold tabular-nums text-slate-900">{formatINR(item.price * item.quantity)}</span>
+
+      <button
+        type="button"
+        onClick={() => setNoteOpen(true)}
+        title={hasNote ? item.special_instructions : 'Add a note'}
+        aria-label="Add a note"
+        className={`${iconBtn} ${hasNote ? 'bg-accent/15 text-primary' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'}`}
+      >
+        <StickyNote size={18} />
+      </button>
+      <button type="button" onClick={() => removeItem(id)} title="Remove" aria-label="Remove item" className={`${iconBtn} text-slate-400 hover:bg-danger/10 hover:text-danger`}>
+        <X size={20} />
+      </button>
 
       {noteOpen && <NoteModal item={item} onClose={() => setNoteOpen(false)} />}
     </div>

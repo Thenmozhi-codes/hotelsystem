@@ -1,15 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, Send, ShoppingBag, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useRef } from 'react';
+import { Send, ShoppingBag, Trash2 } from 'lucide-react';
 import Badge from '../../../shared/ui/Badge';
 import Button from '../../../shared/ui/Button';
 import { selectCartCount, selectCartTotal, useCartStore } from '../../cart/store';
 import AnimatedNumber from '../../pos/components/AnimatedNumber';
-import { clamp, fitRows, pageCount, useElementSize, useTapToConfirm } from '../kiosk';
+import { useTapToConfirm } from '../kiosk';
 import { useCashierStore } from '../store';
 import CashierCartLine, { CART_ROW_H } from './CashierCartLine';
 
-const ROW_GAP = 6;
-const PAGER_H = 52;
 const STATUS_TONE = { preparing: 'warning', ready: 'success' };
 
 /** Already sent to the kitchen: read-only, same height as a cart row. */
@@ -30,7 +28,7 @@ function SentRow({ item }) {
 }
 
 /**
- * The order being built, kiosk style: rows are paged with ▲ ▼ buttons instead of scrolling.
+ * The order being built, kiosk style: one row per item, the list scrolls (no pages).
  * Fills its parent (the page decides the width).
  */
 export default function CashierCartPanel({ existingOrder, selectedTable, canPlace, isPlacing, onPlace }) {
@@ -42,8 +40,7 @@ export default function CashierCartPanel({ existingOrder, selectedTable, canPlac
   const [clearArmed, tapClear] = useTapToConfirm();
   const totalQty = items.reduce((sum, i) => sum + i.quantity, 0);
 
-  const [listRef, { height }] = useElementSize();
-  const [page, setPage] = useState(0);
+  const listRef = useRef(null);
 
   // Sent rows first (greyed), then the new ones, so the newest items are on the last page.
   const rows = useMemo(() => {
@@ -51,15 +48,10 @@ export default function CashierCartPanel({ existingOrder, selectedTable, canPlac
     return [...sent, ...items.map((item) => ({ key: item.line_id, sent: false, item }))];
   }, [existingOrder, items]);
 
-  const { perPage, fitsAll } = fitRows({ total: rows.length, height, rowHeight: CART_ROW_H, gap: ROW_GAP, pagerHeight: PAGER_H });
-  const pages = pageCount(rows.length, perPage);
-  const current = clamp(page, 0, pages - 1);
-  const visible = rows.slice(current * perPage, (current + 1) * perPage);
-
-  // Adding an item jumps to the last page so it is always in view.
+  // Adding an item scrolls to the bottom so it is always in view.
   useEffect(() => {
-    setPage(Number.MAX_SAFE_INTEGER);
-  }, [items.length, perPage]);
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+  }, [items.length]);
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-white">
@@ -78,8 +70,8 @@ export default function CashierCartPanel({ existingOrder, selectedTable, canPlac
         {existingOrder && <p className="mt-0.5 text-sm text-slate-300">Adding to order #{existingOrder.order_number}</p>}
       </div>
 
-      <div ref={listRef} className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden bg-slate-50 p-2">
-        {height > 0 && rows.length === 0 && (
+      <div ref={listRef} className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto bg-slate-50 p-2 [scrollbar-width:thin]">
+        {rows.length === 0 && (
           <div className="flex flex-1 flex-col items-center justify-center px-4 text-center text-slate-400">
             <ShoppingBag size={40} className="mb-2 text-slate-300" />
             <p className="text-sm font-semibold text-slate-500">Cart is empty</p>
@@ -87,31 +79,7 @@ export default function CashierCartPanel({ existingOrder, selectedTable, canPlac
           </div>
         )}
 
-        {height > 0 && visible.map((row) => (row.sent ? <SentRow key={row.key} item={row.item} /> : <CashierCartLine key={row.key} item={row.item} />))}
-
-        {!fitsAll && (
-          <div className="mt-auto flex shrink-0 items-center gap-1.5" style={{ height: PAGER_H - ROW_GAP }}>
-            <button
-              type="button"
-              aria-label="Previous items"
-              disabled={current === 0}
-              onClick={() => setPage(current - 1)}
-              className="flex h-full flex-1 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-800 transition-colors hover:bg-slate-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
-            >
-              <ChevronUp size={20} />
-            </button>
-            <span className="w-14 text-center text-sm font-bold text-slate-500">{current + 1} / {pages}</span>
-            <button
-              type="button"
-              aria-label="Next items"
-              disabled={current >= pages - 1}
-              onClick={() => setPage(current + 1)}
-              className="flex h-full flex-1 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-800 transition-colors hover:bg-slate-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
-            >
-              <ChevronDown size={20} />
-            </button>
-          </div>
-        )}
+        {rows.map((row) => (row.sent ? <SentRow key={row.key} item={row.item} /> : <CashierCartLine key={row.key} item={row.item} />))}
       </div>
 
       <div className="shrink-0 space-y-2 border-t border-slate-200 bg-white p-3">

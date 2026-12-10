@@ -8,16 +8,12 @@ import ProtectedRoute from './components/ProtectedRoute';
 import AuthLayout from './pages/auth/AuthLayout';
 import Login from './pages/Login';
 import CommonLogin from './pages/CommonLogin';
-import DashboardLayout from './layouts/DashboardLayout';
+import AdminLayout from './layouts/AdminLayout';
 import POSLayout from './layouts/POSLayout';
 import CashierLayout from './layouts/CashierLayout';
 import AdminDashboard from './features/dashboard/DashboardPage';
-import ReportsPage from './features/reports/ReportsPage';
-import TablesPage from './features/tables/TablesPage';
-import UsersPage from './features/users/UsersPage';
-import CustomersPage from './features/customers/CustomersPage';
-import MenuPage from './features/menu/MenuPage';
-import SettingsPage from './features/settings/SettingsPage';
+import AdminHub from './features/admin/AdminHub';
+import { ADMIN_SECTIONS, LEGACY_REDIRECTS } from './features/admin/adminNav';
 import KitchenPage from './features/kitchen/KitchenPage';
 import ServerPage from './features/server/ServerPage';
 import CashierBillingPage from './features/billing/CashierBillingPage';
@@ -44,14 +40,13 @@ function App() {
             
             {/* Admin Routes with Dashboard Layout */}
             <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
-              <Route element={<DashboardLayout />}>
+              <Route element={<AdminLayout />}>
                 <Route path="/admin" element={<AdminDashboard />} />
-                <Route path="/admin/reports" element={<ReportsPage />} />
-                <Route path="/admin/users" element={<UsersPage />} />
-                <Route path="/admin/customers" element={<CustomersPage />} />
-                <Route path="/admin/menu" element={<MenuPage />} />
-                <Route path="/admin/tables" element={<TablesPage />} />
-                <Route path="/admin/settings" element={<SettingsPage />} />
+                {ADMIN_SECTIONS.filter((s) => s.pages).map((s) => [
+                  <Route key={s.key} path={`/admin/${s.key}`} element={<AdminHub section={s} />} />,
+                  ...s.pages.map((p) => <Route key={`${s.key}/${p.key}`} path={`/admin/${s.key}/${p.key}`} element={p.element} />),
+                ])}
+                {Object.entries(LEGACY_REDIRECTS).map(([from, to]) => <Route key={from} path={from} element={<Navigate to={to} replace />} />)}
               </Route>
             </Route>
 

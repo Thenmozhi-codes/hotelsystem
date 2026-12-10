@@ -121,14 +121,15 @@ export default function POSLayout({ roleType }) {
 
   return (
     <div className="h-screen bg-slate-100 flex flex-col overflow-hidden">
-      {/* Top Navbar */}
+      {/* Top Navbar (hidden on the waiter's Take Order screen so the menu gets the full height) */}
+      {!(isServer && serverView === 'order') && (
       <header className={`flex items-center justify-between px-4 lg:px-6 shrink-0 z-20 ${isServer ? 'h-20 bg-white text-slate-900 border-b border-slate-200' : 'h-16 bg-slate-900 text-white border-b border-white/10'}`}>
         {isServer ? (
           <div className="flex min-w-0 items-center gap-3">
             <span className="h-11 w-1 shrink-0 rounded-full bg-orange-600" />
             <div className="min-w-0">
             <h1 className="truncate text-2xl font-extrabold leading-tight text-slate-900 sm:text-[28px]">
-              {serverView === 'tables' ? 'Table Management' : 'Take Order'}
+              {serverView === 'tables' ? 'Table Management' : serverView === 'orders' ? 'Open Orders' : 'Take Order'}
             </h1>
             </div>
           </div>
@@ -277,6 +278,7 @@ export default function POSLayout({ roleType }) {
           )}
         </div>
       </header>
+      )}
 
       {/* Main Content Area (Scrollable) */}
       <main className="flex-1 overflow-auto bg-slate-100 relative">

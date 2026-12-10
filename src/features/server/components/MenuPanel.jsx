@@ -1,5 +1,5 @@
 import { Command,  } from 'lucide-react';
-import CashierMenuPanel from '../../cashier/components/CashierMenuPanel';
+import CashierMenuPanel, { quickAddMode } from '../../cashier/components/CashierMenuPanel';
 import { useServerStore } from '../store';
 
 /**
@@ -8,7 +8,7 @@ import { useServerStore } from '../store';
  */
 export default function MenuPanel({ menu, categories, selectedTable, onBack }) {
   const actions = [
-    { id: 'quick', label: 'Quick Add', Icon: Command, tone: 'dark', title: 'Quick add (Ctrl+K)', onClick: () => useServerStore.getState().setPaletteOpen(true) },
+    { id: 'quick', label: 'Quick Add', Icon: Command, tone: 'dark', title: 'Quick add (Ctrl+K)', onClick: () => quickAddMode(useServerStore) },
   ];
   return <CashierMenuPanel menu={menu} categories={categories} selectedTable={selectedTable} onBack={onBack} store={useServerStore} allowStock={false} actions={actions} slimNav />;
 }
