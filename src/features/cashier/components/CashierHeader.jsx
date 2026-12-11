@@ -9,7 +9,7 @@ const initials = (name = '') => name.split(' ').filter(Boolean).slice(0, 2).map(
 const iconBtn = 'relative flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 active:scale-95';
 
 /** Top bar of the cashier screens: logo, food-ready bell and the signed-in user. Page links are in the bottom dock. */
-export default function CashierHeader({ pageTitle = '' }) {
+export default function CashierHeader({ pageTitle = '', showClock = Boolean(pageTitle) }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const orders = useActiveOrders().data ?? [];
@@ -34,7 +34,7 @@ export default function CashierHeader({ pageTitle = '' }) {
         )}
       </div>
 
-      {pageTitle && <div className="shrink-0 scale-[0.82] origin-right sm:scale-90 lg:scale-100"><KioskClock /></div>}
+      {showClock && <div className="shrink-0 scale-[0.82] origin-right sm:scale-90 lg:scale-100"><KioskClock /></div>}
 
       <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
         <button

@@ -31,9 +31,9 @@ function Tile({ label, Icon, active, hint, onClick, disabled, danger }) {
 }
 
 const TITLES = {
-  '/cashier': 'Pending orders',
+  '/cashier': '',
   '/cashier/take-order': 'Take order',
-  '/cashier/history': 'Invoice history',
+  '/cashier/history': '',
 };
 
 /**
@@ -69,7 +69,7 @@ export default function CashierLayout() {
   return (
     <div className="flex h-screen w-full flex-col overflow-hidden bg-slate-50">
       {/* Hidden while an order is being taken, so the menu gets the full height (same as the waiter screen). */}
-      {!(isOrder && cashierView === 'order') && <CashierHeader pageTitle={!isOrder ? title : ''} />}
+      {!(isOrder && cashierView === 'order') && <CashierHeader pageTitle={!isOrder ? title : ''} showClock={!isOrder} />}
 
       <main className={`min-h-0 flex-1 overflow-auto ${isOrder ? 'bg-white p-0' : 'bg-slate-50 p-4 lg:p-6'}`}>
         <PageTransition key={pathname}>
