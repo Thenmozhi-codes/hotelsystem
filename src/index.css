@@ -123,6 +123,16 @@
   -webkit-overflow-scrolling: touch;
 }
 
+/*
+ * Big-screen scale for the Kitchen and Admin screens (switched on by useFluidRoot).
+ * Every Tailwind size is in rem, so growing the root font size grows text, buttons, rows and gaps together:
+ *   up to 1536px wide  -> 16px  (phones, tablets, laptops: unchanged)
+ *   1920px wide        -> 20px  (21.5" full-HD touch monitor: 125%)
+ *   2560px and above   -> 24px  (cap)
+ * The Cashier and Server screens do not switch it on, so they stay exactly as tuned.
+ */
+html.fluid-root { font-size: clamp(16px, 1.0417vw, 24px); }
+
 @layer base {
   body {
     background-color: var(--color-slate-50);

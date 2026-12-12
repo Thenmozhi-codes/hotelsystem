@@ -104,18 +104,18 @@ export default function KitchenPage() {
     return (
       <div className="flex h-full items-center justify-center bg-slate-50 p-8 text-center text-lg text-slate-600">
         Couldn't load the kitchen queue.&nbsp;
-        <button onClick={() => refetch()} className="inline-flex h-[var(--tap)] items-center rounded-xl bg-accent px-5 text-base font-semibold text-slate-900 no-underline">Retry</button>
+        <button onClick={() => refetch()} className="inline-flex h-11 items-center rounded-lg bg-accent px-5 text-sm font-semibold text-slate-900 no-underline">Retry</button>
       </div>
     );
   }
 
-  const toolBtn = 'flex h-[var(--tap)] cursor-pointer items-center gap-2 rounded-xl border px-4 text-base font-semibold transition-[background-color,transform] active:scale-95';
+  const toolBtn = 'flex h-11 cursor-pointer items-center gap-2 rounded-lg border px-3.5 text-sm font-semibold transition-[background-color,transform] active:scale-95';
 
   return (
     <div className="relative flex h-full flex-col overflow-hidden bg-slate-50 p-4">
       <div className="flex shrink-0 flex-wrap items-center gap-3">
-        <h1 className="flex items-center gap-2.5 text-[clamp(1.5rem,1.3rem+0.9vw,2rem)] font-bold text-slate-900">
-          <ChefHat size={30} className="text-slate-400" /> Kitchen
+        <h1 className="flex items-center gap-2.5 text-2xl font-bold text-slate-900">
+          <ChefHat size={26} className="text-slate-400" /> Kitchen
         </h1>
 
         <div className="ml-auto flex items-center gap-2">
@@ -126,32 +126,32 @@ export default function KitchenPage() {
             aria-label={soundOn ? 'Sound on' : 'Muted'}
             className={`${toolBtn} ${soundOn ? 'border-slate-300 bg-white text-slate-700 active:bg-slate-100' : 'border-danger/40 bg-danger/10 text-danger'}`}
           >
-            {soundOn ? <Volume2 size={22} /> : <VolumeX size={22} />}
+            {soundOn ? <Volume2 size={18} /> : <VolumeX size={18} />}
             <span className="hidden sm:inline">{soundOn ? 'Sound on' : 'Muted'}</span>
           </button>
           <button type="button" onClick={openStockModal} className={`${toolBtn} border-slate-300 bg-white text-slate-700 active:bg-slate-100`}>
-            <Package size={22} /> Manage stock
+            <Package size={18} /> Manage stock
           </button>
         </div>
       </div>
 
       {toCook.length > 0 && (
         <div aria-label="To cook" className="mt-3 flex shrink-0 items-center gap-3 overflow-x-auto overscroll-x-contain pb-1">
-          <span className="shrink-0 text-base font-semibold text-slate-500">To cook</span>
+          <span className="shrink-0 text-sm font-semibold text-slate-500">To cook</span>
           {toCook.map(([name, { total, pending }]) => (
             <button
               key={name}
               type="button"
               disabled={pending === 0}
               onClick={() => onBatchStart(name)}
-              className="flex h-[4.5rem] shrink-0 cursor-pointer items-center gap-3 rounded-2xl border border-slate-200 bg-white pl-3 pr-2 text-left transition-[background-color,transform] active:scale-95 active:bg-slate-100 disabled:cursor-default disabled:active:scale-100 disabled:active:bg-white"
+              className="flex h-14 shrink-0 cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-white pl-2.5 pr-2 text-left transition-[background-color,transform] active:scale-95 active:bg-slate-100 disabled:cursor-default disabled:active:scale-100 disabled:active:bg-white"
             >
-              <span className="text-3xl" aria-hidden="true">{dishEmoji(name)}</span>
+              <span className="text-2xl" aria-hidden="true">{dishEmoji(name)}</span>
               <span className="min-w-0">
-                <span className="block whitespace-nowrap text-lg font-semibold leading-tight text-slate-900">{name}</span>
-                <span className={`block whitespace-nowrap text-sm font-medium ${pending > 0 ? 'text-slate-500' : 'text-amber-700'}`}>{pending > 0 ? `Tap to start ${pending}` : 'All cooking'}</span>
+                <span className="block whitespace-nowrap text-base font-semibold leading-tight text-slate-900">{name}</span>
+                <span className={`block whitespace-nowrap text-xs font-medium ${pending > 0 ? 'text-slate-500' : 'text-amber-700'}`}>{pending > 0 ? `Tap to start ${pending}` : 'All cooking'}</span>
               </span>
-              <span className="flex h-12 min-w-12 items-center justify-center rounded-xl bg-slate-900 px-3 text-2xl font-bold tabular-nums text-white">{total}</span>
+              <span className="flex h-10 min-w-10 items-center justify-center rounded-lg bg-slate-900 px-2.5 text-xl font-bold tabular-nums text-white">{total}</span>
             </button>
           ))}
         </div>
@@ -168,11 +168,11 @@ export default function KitchenPage() {
               role="tab"
               aria-selected={on}
               onClick={() => setStage(s.status)}
-              className={`flex h-[var(--tap-lg)] items-center justify-center gap-1.5 rounded-xl border-2 px-1.5 text-lg font-semibold transition-colors sm:gap-2 sm:px-2 ${on ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 bg-white text-slate-700 active:bg-slate-100'}`}
+              className={`flex h-12 items-center justify-center gap-1.5 rounded-lg border-2 px-1.5 text-base font-semibold transition-colors sm:gap-2 sm:px-2 ${on ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 bg-white text-slate-700 active:bg-slate-100'}`}
             >
               <span className={`hidden h-3 w-3 shrink-0 rounded-full sm:block ${s.dot}`} aria-hidden="true" />
               <span className="truncate">{s.short}</span>
-              <span className={`flex h-8 min-w-8 items-center justify-center rounded-full px-2 text-base font-bold tabular-nums ${on ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'}`}>{grouped[s.status].length}</span>
+              <span className={`flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-sm font-bold tabular-nums ${on ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'}`}>{grouped[s.status].length}</span>
             </button>
           );
         })}
