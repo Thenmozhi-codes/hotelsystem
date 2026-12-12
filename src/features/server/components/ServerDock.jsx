@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, History, Home, LayoutGrid, LogOut, Maximize, Plus, ReceiptText, RefreshCw, Search, ShoppingBag } from 'lucide-react';
+import { ArrowLeft, History, LayoutGrid, LogOut, Maximize, Plus, ReceiptText, RefreshCw, Search, ShoppingBag } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useCartStore } from '../../cart/store';
@@ -68,7 +68,6 @@ export default function ServerDock() {
       queryClient.invalidateQueries({ queryKey: qk.tables.all });
     };
     return {
-      home: () => toTables('dinein'),
       tables: () => toTables('dinein'),
       takeaway: () => toTables('takeaway'),
       newTakeaway: async () => {
@@ -92,10 +91,10 @@ export default function ServerDock() {
     };
   }, [queryClient, navigate, onHistory]);
 
-  // F-key shortcuts. preventDefault so the browser's own F1 help / F3 find stay out of the way.
+  // F-key shortcuts. preventDefault so the browser's own F3 find / F5 reload stay out of the way.
   useEffect(() => {
     const onKey = (e) => {
-      const map = { F1: actions.home, F2: actions.tables, F3: actions.takeaway, F4: actions.orders, ...(isCashier ? { F5: actions.history } : {}) };
+      const map = { F2: actions.tables, F3: actions.takeaway, F4: actions.orders, ...(isCashier ? { F5: actions.history } : {}) };
       if (map[e.key]) { e.preventDefault(); map[e.key](); }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); actions.search(); }
     };
@@ -107,7 +106,6 @@ export default function ServerDock() {
   return (
     <nav className="shrink-0 overflow-x-auto border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-4px_14px_rgba(60,40,20,0.06)]" aria-label="Shortcuts">
       <div className="mx-auto flex w-max items-center gap-3">
-        <Tile label="Home" Icon={Home} primary hint="F1" onClick={actions.home} />
         <Tile label="Back" Icon={ArrowLeft} disabled={onTables && !onHistory} onClick={actions.back} />
         <Tile label="Tables" Icon={LayoutGrid} hint="F2" active={onTables && mode === 'dinein'} onClick={actions.tables} />
         <Tile label="Takeaway" Icon={ShoppingBag} hint="F3" active={onTables && mode === 'takeaway'} onClick={actions.takeaway} />

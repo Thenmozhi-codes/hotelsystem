@@ -14,6 +14,11 @@ import chickenImg from '../assets/demo/chicken.webp';
 const now = () => new Date().toISOString();
 let seq = 100;
 const id = () => ++seq;
+// Takeaway tokens: T1, T2... restart every day. A paid order's number is never reused the same day.
+const nextToken = () => {
+  const today = new Date().toDateString();
+  return 1 + Math.max(0, ...orders.filter((o) => new Date(o.created_at).toDateString() === today).map((o) => o.token_no || 0));
+};
 
 const categories = ['Starters', 'Main Course', 'Beverages'].map((name, i) => ({ id: i + 1, name, display_order: i + 1, is_active: 1 }));
 const menu = [['Paneer Tikka', 1, 220, 'veg'], ['Chicken 65', 1, 240, 'non_veg'], ['Veg Meals', 2, 150, 'veg'], ['Chicken Biryani', 2, 260, 'non_veg'], ['Filter Coffee', 3, 40, 'veg'], ['Lime Soda', 3, 60, 'veg']]
@@ -132,6 +137,7 @@ export function handle(method, url, body, params) {
     if (!a) {
       const t = find(tables, body.table_id);
       const o = { id: id(), order_number: `ORD-${seq}`, order_type: 'dine_in', status: 'active', created_at: now(), ...body, table_no: t?.table_no, waiter_name: 'Demo Server', items: [], kots: [] };
+      if (o.order_type === 'takeaway') o.token_no = nextToken();
       addItems(o, body.items);
       orders.push(o);
       if (t) Object.assign(t, { status: 'occupied', current_order_id: o.id, active_sessions: 1 });
@@ -169,7 +175,28 @@ export function handle(method, url, body, params) {
     }
     if (method === 'post') addItems(o, body.items);
     if (method === 'delete') o.items = o.items.filter((i) => i.id !== Number(c));
-    if (method === 'patch') { const i = find(o.items, c); i.unit_price = Number(body.new_price); i.total_price = i.unit_price * i.quantity; }
+    if (method === 'patch' && d === 'quantity') {
+      const i = find(o.items, c);
+      const delta = body.quantity - i.quantity;
+      i.quantity = body.quantity;
+      i.total_price = i.unit_price * i.quantity;
+      if (i.kot_id && delta > 0) {
+        // the kitchen already has this line: send only the extra plates as a new ticket
+        const k = { id: id(), kot_number: `KOT-${seq}`, order_id: o.id, order_number: o.order_number, token_no: o.token_no, table_id: o.table_id, table_no: o.table_no, waiter_name: o.waiter_name, status: 'pending', created_at: now() };
+        k.items = [{ ...i, id: id(), kot_id: k.id, order_item_id: i.id, quantity: delta, status: 'pending' }];
+        kots.push(k); o.kots.push(k);
+        i.status = 'ordered';
+      } else if (delta < 0) {
+        let cut = -delta;
+        [...o.kots].reverse().forEach((k) => {
+          k.items.filter((x) => x.order_item_id === i.id).forEach((x) => {
+            const n = Math.min(cut, x.quantity); x.quantity -= n; cut -= n;
+          });
+          k.items = k.items.filter((x) => x.quantity > 0);
+          if (!k.items.length) k.status = 'served';
+        });
+      }
+    } else if (method === 'patch') { const i = find(o.items, c); i.unit_price = Number(body.new_price); i.total_price = i.unit_price * i.quantity; }
     total(o);
     return o;
   }
@@ -179,7 +206,7 @@ export function handle(method, url, body, params) {
     if (method === 'post') {
       const o = find(orders, body.order_id);
       const picked = o.items.filter((i) => !i.kot_id && (!body.order_item_ids || body.order_item_ids.includes(i.id)));
-      const k = { id: id(), kot_number: `KOT-${seq}`, order_id: o.id, order_number: o.order_number, table_id: o.table_id, table_no: o.table_no, waiter_name: o.waiter_name, status: 'pending', created_at: now() };
+      const k = { id: id(), kot_number: `KOT-${seq}`, order_id: o.id, order_number: o.order_number, token_no: o.token_no, table_id: o.table_id, table_no: o.table_no, waiter_name: o.waiter_name, status: 'pending', created_at: now() };
       k.items = picked.map((i) => { i.kot_id = k.id; return { ...i, id: id(), kot_id: k.id, order_item_id: i.id, status: 'pending' }; });
       kots.push(k); o.kots.push(k);
       return k;
@@ -201,7 +228,7 @@ export function handle(method, url, body, params) {
       const off = body.discount_type === 'percentage' ? (o.subtotal * body.discount_value) / 100 : body.discount_value || 0;
       const old = invoices.findIndex((i) => i.order_id === o.id);
       if (old > -1) invoices.splice(old, 1);
-      const inv = { id: id(), invoice_number: `INV-${seq}`, order_id: o.id, order_number: o.order_number, table_no: o.table_no, order_type: o.order_type, invoice_type: body.invoice_type, subtotal: o.subtotal, cgst_amount: tax / 2, sgst_amount: tax / 2, total_tax: tax, discount_amount: off, service_charge: 0, round_off: 0, grand_total: Math.round(o.subtotal + tax - off), paid_amount: 0, payment_status: 'unpaid', items: o.items, payments: [], created_at: now() };
+      const inv = { id: id(), invoice_number: `INV-${seq}`, order_id: o.id, order_number: o.order_number, token_no: o.token_no, table_no: o.table_no, order_type: o.order_type, invoice_type: body.invoice_type, subtotal: o.subtotal, cgst_amount: tax / 2, sgst_amount: tax / 2, total_tax: tax, discount_amount: off, service_charge: 0, round_off: 0, grand_total: Math.round(o.subtotal + tax - off), paid_amount: 0, payment_status: 'unpaid', items: o.items, payments: [], created_at: now() };
       invoices.push(inv); o.status = 'billing'; o.invoice = inv; o.invoice_id = inv.id;
       return inv;
     }

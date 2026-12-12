@@ -1,13 +1,7 @@
 import { useState } from 'react';
+import CurrencyNote from './CurrencyNote';
 
-// Tints follow the real notes, so the cashier can match by colour.
-const NOTES = [
-  [10, 'bg-[#ead8c8] border-[#b98e6c] text-[#5c3517]'],
-  [20, 'bg-[#eef3c4] border-[#b7c24a] text-[#47500a]'],
-  [50, 'bg-[#d3f0f6] border-[#5cbdd1] text-[#0b4f5e]'],
-  [100, 'bg-[#e6e0f6] border-[#a190d6] text-[#3b2b75]'],
-  [500, 'bg-[#e2e3de] border-[#999d90] text-[#33362d]'],
-];
+const NOTES = [10, 20, 50, 100, 500];
 const PERCENTS = [10, 20, 30, 40];
 const MODES = [
   { key: 'cash', label: 'CASH' },
@@ -26,7 +20,7 @@ const btn = 'cursor-pointer select-none rounded-xl border font-semibold transiti
 /** Cashier payment page: bill and discounts on the left, modes, numpad and rupee notes on the right. */
 export default function PaymentModal({
   total, mode, onMode, pending, onConfirm, onClose, title, items = [], totals,
-  orderNo, waiter, extras, blocked, locked, onEditItem, onDeleteItem, discountType, discountValue, onDiscount, onPreview,
+  orderNo, waiter, extras, blocked, locked, onQty, qtyBusy, onDeleteItem, discountType, discountValue, onDiscount, onPreview,
 }) {
   const [typed, setTyped] = useState('');
   const [split, setSplit] = useState(null); // null | 'card' | 'upi'
@@ -105,12 +99,17 @@ export default function PaymentModal({
                       <span className="flex items-center justify-between gap-2">
                         {i.item_name}
                         <span className="flex shrink-0 gap-1">
-                          <button type="button" disabled={locked} onClick={() => onEditItem(i)} aria-label={`Edit ${i.item_name}`} className={`${btn} h-7 w-7 bg-white`}>✎</button>
                           <button type="button" disabled={locked} onClick={() => onDeleteItem(i.id)} aria-label={`Delete ${i.item_name}`} className={`${btn} h-7 w-7 bg-white text-red-700`}>✕</button>
                         </span>
                       </span>
                     </td>
-                    <td>{i.quantity}</td>
+                    <td>
+                      <span className="flex items-center gap-1.5">
+                        <button type="button" disabled={locked || qtyBusy} onClick={() => (i.quantity > 1 ? onQty(i, i.quantity - 1) : onDeleteItem(i.id))} aria-label={`Decrease ${i.item_name}`} className={`${btn} h-9 w-9 bg-white text-xl`}>−</button>
+                        <span className="min-w-6 text-center text-base">{i.quantity}</span>
+                        <button type="button" disabled={locked || qtyBusy} onClick={() => onQty(i, i.quantity + 1)} aria-label={`Increase ${i.item_name}`} className={`${btn} h-9 w-9 bg-white text-xl`}>+</button>
+                      </span>
+                    </td>
                     <td className="text-right">{money(i.total_price / i.quantity)}</td>
                     <td className="text-right">{money(i.total_price)}</td>
                   </tr>
@@ -185,8 +184,8 @@ export default function PaymentModal({
               </div>
             </div>
             <div className="flex flex-col gap-2">
-              {NOTES.map(([n, tint]) => (
-                <button key={n} type="button" disabled={manual} onClick={() => setTyped(String(amount + n))} className={`${btn} min-h-9 flex-1 text-2xl ${tint}`}>₹ {n}</button>
+              {NOTES.map((n) => (
+                <CurrencyNote key={n} value={n} disabled={manual} onClick={() => setTyped(String(amount + n))} />
               ))}
             </div>
           </div>

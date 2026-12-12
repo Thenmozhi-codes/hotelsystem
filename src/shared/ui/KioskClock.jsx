@@ -14,7 +14,7 @@ export default function KioskClock({ compact = false }) {
           <CalendarDays size={16} className="text-slate-500" />{date}
         </span>
       )}
-      <span className={`${chip} tabular-nums`}>
+      <span className={`${chip} tabular-nums ${compact ? '!py-1 !text-xs' : ''}`}>
         <Clock size={16} className="text-slate-500" />{time}
       </span>
     </div>

@@ -1,3 +1,4 @@
+import { tokenOf } from '../../../shared/lib/takeawayToken';
 import { Banknote, Package, ShoppingBag } from 'lucide-react';
 
 export default function TakeawayList({ orders, onNew, onOpen, onPay }) {
@@ -16,7 +17,7 @@ export default function TakeawayList({ orders, onNew, onOpen, onPay }) {
           New Takeaway
         </button>
 
-        {orders.map((order) => (
+        {[...orders].sort((a, b) => (a.token_no ?? 0) - (b.token_no ?? 0)).map((order) => (
           <div key={order.id} className="relative flex h-36 flex-col overflow-hidden rounded-2xl border-2 border-slate-200 bg-white shadow-sm">
             <button
               type="button"
@@ -26,7 +27,7 @@ export default function TakeawayList({ orders, onNew, onOpen, onPay }) {
               <div className="rounded-full bg-emerald-50 p-2.5 text-emerald-500">
                 <ShoppingBag size={20} />
               </div>
-              <h3 className="line-clamp-1 text-center text-sm font-bold">#{order.order_number}</h3>
+              <h3 className="line-clamp-1 text-center text-2xl font-black tabular-nums">{tokenOf(order) ?? `#${order.order_number}`}</h3>
               <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{order.status}</p>
               <div className="absolute right-2 top-2 rounded-md bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-600">
                 {order.items?.length || 0} items

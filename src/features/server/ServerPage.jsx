@@ -20,7 +20,6 @@ import CartPanel from './components/CartPanel';
 import ConfirmDeleteModal from './components/ConfirmDeleteModal';
 import MenuPanel from './components/MenuPanel';
 import PriceEditModal from './components/PriceEditModal';
-import TableDrawer from './components/TableDrawer';
 import { statusOf } from './tableStatus';
 import TableManagement from './components/TableManagement';
 import OpenOrdersView from './components/OpenOrdersView';
@@ -61,7 +60,6 @@ export default function ServerPage({ canPay = false }) {
   const lockTable = useTableLock(selectedTableId);
   useStockoutToast();
 
-  const [drawerId, setDrawerId] = useState(null);
   const [dialog, setDialog] = useState(null); // 'addon' | 'merge' | 'split'
 
   // Leaving the page must not leave a half-open order behind (the table lock is released by useTableLock).
@@ -100,9 +98,12 @@ export default function ServerPage({ canPay = false }) {
     const order = (activeOrdersQ.data ?? []).find((o) => o.table_id === table.id);
     return { table, order, key: statusOf(table, order) };
   };
-  // Free tables go straight to a new order; every other state opens the drawer first.
-  const handleFloorTap = (table) => (rowOf(table).key === 'free' ? handleTableClick(table) : setDrawerId(table.id));
-  const drawerTable = tables.find((t) => t.id === drawerId);
+  // Free table: new order. Running table: cashier goes straight to payment, waiter straight to adding items.
+  const handleFloorTap = (table) => {
+    const { order, key } = rowOf(table);
+    if (key !== 'free' && canPay && order) handlePayOrder(order);
+    else handleTableClick(table);
+  };
 
   /** From the Open Orders panel: jump into a running order (table or takeaway). */
   const handleOpenOrder = async (order) => {
@@ -139,10 +140,9 @@ export default function ServerPage({ canPay = false }) {
     );
   };
 
-  /** Cashier: pay this order. Tap from the table drawer, the open-orders list or the takeaway list. */
+  /** Cashier: pay this order. Tap from a table, the open-orders list or the takeaway list. */
   const handlePayOrder = (order) => {
     if (order.order_type === 'takeaway') useServerStore.getState().setMode('takeaway');
-    setDrawerId(null);
     openBilling(order.id);
   };
 
@@ -215,17 +215,6 @@ export default function ServerPage({ canPay = false }) {
         />
       )}
 
-      {view === 'tables' && mode === 'dinein' && drawerTable && (
-        <TableDrawer
-          key={drawerTable.id}
-          row={rowOf(drawerTable)}
-          userId={user?.id}
-          onClose={() => setDrawerId(null)}
-          onAddItems={(table) => { setDrawerId(null); handleTableClick(table); }}
-          onPay={canPay ? handlePayOrder : undefined}
-        />
-      )}
-
       {view === 'order' && (
         <div ref={fitRef} className="flex-1 flex overflow-hidden relative">
           <MenuPanel
@@ -261,6 +250,7 @@ export default function ServerPage({ canPay = false }) {
             onBack={handleBack}
             onDone={handleBack}
             onSwitch={openBilling}
+            onAddItems={handleOpenOrder}
           />
         </div>
       )}

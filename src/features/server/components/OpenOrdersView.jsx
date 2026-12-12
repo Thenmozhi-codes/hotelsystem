@@ -1,3 +1,4 @@
+import { tokenOf } from '../../../shared/lib/takeawayToken';
 import { useMemo, useState } from 'react';
 import { Banknote, Clock, ShoppingBag, UtensilsCrossed } from 'lucide-react';
 import { useNow } from '../../../shared/hooks/useNow';
@@ -61,7 +62,7 @@ export default function OpenOrdersView({ orders, tables, onOpen, onPay }) {
                   <button type="button" onClick={() => onOpen(o)} className="flex min-w-0 flex-1 cursor-pointer items-center gap-4 p-4 text-left active:scale-[0.99]">
                     <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-white ${takeaway ? 'bg-emerald-600' : 'bg-st-occupied'}`}><Icon size={26} /></span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xl font-bold text-slate-900">{takeaway ? `Takeaway #${o.order_number}` : `Table ${tableNo[o.table_id] ?? '?'}`}</span>
+                      <span className="block truncate text-xl font-bold text-slate-900">{takeaway ? `Takeaway ${tokenOf(o) ?? `#${o.order_number}`}` : `Table ${tableNo[o.table_id] ?? '?'}`}</span>
                       <span className="mt-0.5 block text-sm font-semibold capitalize text-slate-500">{o.status} · {n} {n === 1 ? 'item' : 'items'}</span>
                     </span>
                     <span className="text-right">

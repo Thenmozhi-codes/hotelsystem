@@ -1,3 +1,4 @@
+import { tokenOf } from '../shared/lib/takeawayToken';
 import { useState, useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -80,7 +81,7 @@ export default function POSLayout({ roleType }) {
       if (roleType === 'server' || roleType === 'cashier') {
         if (data.status === 'ready' || data.status === 'preparing') {
           const title = `KOT #${data.kot?.kot_number || data.kotId} is ${data.status.toUpperCase()}`;
-          const desc = `Table: ${data.kot?.table_no || 'Takeaway'}`;
+          const desc = `Table: ${data.kot?.table_no || tokenOf(data.kot) || 'Takeaway'}`;
 
           setNotifications(prev => [{
             id: Date.now(),
@@ -122,7 +123,7 @@ export default function POSLayout({ roleType }) {
     <div className="h-screen bg-slate-100 flex flex-col overflow-hidden">
       {/* Top Navbar (hidden on the waiter's Take Order screen so the menu gets the full height) */}
       {!(isServer && serverView === 'order') && (
-      <header className={`flex items-center justify-between gap-2 px-3 sm:px-4 lg:px-6 shrink-0 z-20 ${isServer ? 'h-20 bg-white text-slate-900 border-b border-slate-200' : 'h-[4.25rem] bg-slate-900 text-white border-b border-white/10'}`}>
+      <header className={`flex items-center justify-between gap-2 px-3 sm:px-4 lg:px-6 shrink-0 z-20 ${isServer ? 'h-20 bg-white text-slate-900 border-b border-slate-200' : 'h-12 bg-slate-900 text-white border-b border-white/10'}`}>
         {isServer ? (
           <div className="flex min-w-0 items-center gap-3">
             <span className="h-11 w-1 shrink-0 rounded-full bg-orange-600" />
@@ -134,20 +135,20 @@ export default function POSLayout({ roleType }) {
           </div>
         ) : (
         <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2 text-white font-display font-semibold text-xl">
-            {roleType === 'kitchen' && <ChefHat size={28} className="text-white" />}
-            {roleType === 'server' && <Computer size={28} className="text-white" />}
-            {roleType === 'cashier' && <Computer size={28} className="text-white" />}
+          <div className="flex items-center gap-2 text-white font-display font-semibold text-sm">
+            {roleType === 'kitchen' && <ChefHat size={18} className="text-white" />}
+            {roleType === 'server' && <Computer size={18} className="text-white" />}
+            {roleType === 'cashier' && <Computer size={18} className="text-white" />}
             <span className="hidden sm:inline">POS System</span>
           </div>
           
           <div className="h-6 w-px bg-white/30 mx-2 hidden sm:block"></div>
           
-          <div className="hidden sm:flex items-center gap-2 text-base font-medium bg-white/15 px-3.5 py-1.5 rounded-full">
+          <div className="hidden sm:flex items-center gap-2 text-xs font-medium bg-white/15 px-2.5 py-1 rounded-full">
             {isConnected ? (
-              <><Wifi size={16} className="text-success" /> <span className="text-white/80">Online</span></>
+              <><Wifi size={13} className="text-success" /> <span className="text-white/80">Online</span></>
             ) : (
-              <><WifiOff size={16} className="text-danger" /> <span className="text-danger animate-pulse">Offline</span></>
+              <><WifiOff size={13} className="text-danger" /> <span className="text-danger animate-pulse">Offline</span></>
             )}
           </div>
         </div>
@@ -163,9 +164,9 @@ export default function POSLayout({ roleType }) {
               markAllRead();
             }}
             aria-label="Notifications"
-            className={`relative flex h-[var(--tap)] w-[var(--tap)] items-center justify-center transition-colors rounded-full ${isServer ? 'border border-slate-200 bg-white text-slate-600 shadow-sm active:text-orange-600' : 'text-white/80 bg-white/10 active:text-white active:bg-white/20'}`}
+            className={`relative flex items-center justify-center transition-colors rounded-full ${isServer ? 'h-[var(--tap)] w-[var(--tap)]' : 'h-9 w-9'} ${isServer ? 'border border-slate-200 bg-white text-slate-600 shadow-sm active:text-orange-600' : 'text-white/80 bg-white/10 active:text-white active:bg-white/20'}`}
           >
-            <BellRing size={22} />
+            <BellRing size={isServer ? 22 : 17} />
             {unreadCount > 0 && (
               <span className={`absolute -top-0.5 -right-0.5 min-w-5 h-5 px-1 bg-danger text-white text-xs font-bold rounded-full border-2 flex items-center justify-center ${isServer ? 'border-white' : 'border-slate-900'}`}>
                 {unreadCount > 9 ? '9+' : unreadCount}
@@ -186,8 +187,8 @@ export default function POSLayout({ roleType }) {
           ) : (
           <div className="flex items-center gap-3 pl-4 border-l border-slate-700">
             <div className="text-right hidden sm:block">
-              <p className="text-base font-semibold text-white">{user?.fullName}</p>
-              <p className="text-sm font-medium text-white/80 capitalize">{user?.roleName}</p>
+              <p className="text-xs font-semibold leading-tight text-white">{user?.fullName}</p>
+              <p className="text-[10px] font-medium leading-tight text-white/80 capitalize">{user?.roleName}</p>
             </div>
             <div className='sm:hidden flex flex-col  '>
               <h5 className="text-sm capitalize font-semibold text-white">{user?.fullName}</h5>
@@ -197,9 +198,9 @@ export default function POSLayout({ roleType }) {
               type="button"
               onClick={logout}
               aria-label="Log out"
-              className="flex h-[var(--tap)] items-center gap-2 rounded-xl bg-white/10 px-3.5 text-base font-semibold text-white transition-colors cursor-pointer active:bg-white/25"
+              className="flex h-9 items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-semibold text-white transition-colors cursor-pointer active:bg-white/25"
             >
-              <LogOut size={20} /> <span className="hidden md:inline">Log out</span>
+              <LogOut size={15} /> <span className="hidden md:inline">Log out</span>
             </button>
           </div>
           )}

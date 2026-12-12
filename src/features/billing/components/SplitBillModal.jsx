@@ -1,3 +1,4 @@
+import { tokenOf } from '../../../shared/lib/takeawayToken';
 import { useState } from 'react';
 import { Minus, Plus, Split } from 'lucide-react';
 import Modal from '../../../shared/ui/Modal';
@@ -36,7 +37,7 @@ export default function SplitBillModal({ order, onClose, onSplit }) {
   };
 
   return (
-    <Modal title={`Split bill · ${order.table_no ?? order.order_number}`} description={done ? 'Two separate bills are ready.' : 'Press + to move items to Bill 2.'} icon={<Split size={20} />} size="md" onClose={onClose}>
+    <Modal title={`Split bill · ${order.table_no ?? tokenOf(order) ?? order.order_number}`} description={done ? 'Two separate bills are ready.' : 'Press + to move items to Bill 2.'} icon={<Split size={20} />} size="md" onClose={onClose}>
       <div className="p-5">
         {done ? (
           <div className="space-y-3">

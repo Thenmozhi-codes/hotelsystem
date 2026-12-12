@@ -1,3 +1,4 @@
+import { tokenOf } from '../../shared/lib/takeawayToken';
 export const ITEMS_PER_PAGE = 10;
 
 /** Case-insensitive match on invoice number, order number or cashier name. */
@@ -8,7 +9,8 @@ export function filterInvoices(invoices, search) {
     (inv) =>
       (inv.invoice_number || '').toLowerCase().includes(q) ||
       (inv.order_number || '').toLowerCase().includes(q) ||
-      (inv.generated_by_name || '').toLowerCase().includes(q)
+      (inv.generated_by_name || '').toLowerCase().includes(q) ||
+      (tokenOf(inv) || '').toLowerCase() === q
   );
 }
 

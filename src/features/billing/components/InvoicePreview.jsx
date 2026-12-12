@@ -1,3 +1,4 @@
+import { tokenOf } from '../../../shared/lib/takeawayToken';
 import { format } from 'date-fns';
 import { Printer } from 'lucide-react';
 import FullPage from '../../../shared/ui/FullPage';
@@ -24,7 +25,7 @@ export function ReceiptPaper({ shop, meta, items, totals, gst, paymentMode, foot
       <div className={rule} />
       <div className="flex justify-between"><span>Bill No</span><span className="font-bold">{meta.invoiceNo}</span></div>
       <div className="flex justify-between"><span>Date</span><span>{format(meta.date, 'dd/MM/yy hh:mm a')}</span></div>
-      <div className="flex justify-between"><span>{meta.tableNo ? 'Table' : 'Type'}</span><span className="font-bold">{meta.tableNo ? meta.tableNo : 'Takeaway'}</span></div>
+      <div className="flex justify-between"><span>{meta.tableNo ? 'Table' : 'Type'}</span><span className="font-bold">{meta.tableNo ? meta.tableNo : `Takeaway ${meta.token ?? ''}`}</span></div>
       {meta.server && <div className="flex justify-between"><span>Server</span><span>{meta.server}</span></div>}
 
       <div className={rule} />
@@ -100,7 +101,7 @@ export default function InvoicePreview({ order, table, totals, invoiceType, paym
         <ReceiptPaper
           shop={shop}
           gst={invoiceType === 'gst'}
-          meta={{ invoiceNo: 'INV-XXXX', date: new Date(), tableNo: table?.table_no, server: order.waiter_name }}
+          meta={{ invoiceNo: 'INV-XXXX', date: new Date(), tableNo: table?.table_no, token: tokenOf(order), server: order.waiter_name }}
           items={items}
           totals={totals}
           paymentMode={paymentMode}

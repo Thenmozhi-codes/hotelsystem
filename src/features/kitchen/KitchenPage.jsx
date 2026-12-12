@@ -1,3 +1,4 @@
+import { tokenOf } from '../../shared/lib/takeawayToken';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ChefHat, Package, Volume2, VolumeX } from 'lucide-react';
@@ -57,7 +58,7 @@ export default function KitchenPage() {
 
   const onKotStatus = useCallback((vars) => {
     const kot = kotsRef.current.find((k) => k.id === vars.kotId);
-    updateKot(vars, { onSuccess: () => kot && offerUndo(`${kot.table_no || 'Takeaway'}: all ${vars.status}`, kot.id, kot.items) });
+    updateKot(vars, { onSuccess: () => kot && offerUndo(`${kot.table_no || tokenOf(kot) || 'Takeaway'}: all ${vars.status}`, kot.id, kot.items) });
   }, [updateKot, offerUndo]);
 
   // Tap a "To cook" tile: every waiting portion of that dish, on every ticket, starts cooking at once.

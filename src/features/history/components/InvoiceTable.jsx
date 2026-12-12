@@ -1,3 +1,4 @@
+import { tokenOf } from '../../../shared/lib/takeawayToken';
 import { format } from 'date-fns';
 import { FileText } from 'lucide-react';
 import ActionButton from '../../../shared/ui/touch/ActionButton';
@@ -29,7 +30,7 @@ export default function InvoiceTable({ invoices, onView }) {
               </td>
               <td className="py-3 pr-4 font-mono font-semibold text-primary text-base">{inv.invoice_number}</td>
               <td className="py-3 pr-4 text-slate-600 text-base">{inv.order_number}</td>
-              <td className="py-3 pr-4 text-slate-600 text-base">{inv.table_no ? `${inv.table_no}` : 'Takeaway'}</td>
+              <td className="py-3 pr-4 text-slate-600 text-base">{inv.table_no ? `${inv.table_no}` : `Takeaway ${tokenOf(inv) ?? ''}`}</td>
               <td className="py-3 pr-4 font-bold text-slate-800 text-right">₹{parseFloat(inv.grand_total).toFixed(2)}</td>
               <td className="py-3 pr-4 text-slate-600 text-sm text-center">{inv.generated_by_name || '—'}</td>
               <td className="py-3 pr-4 text-center"><StatusBadge status={paymentStatus(inv)} /></td>

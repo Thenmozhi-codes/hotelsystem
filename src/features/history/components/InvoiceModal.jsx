@@ -1,3 +1,4 @@
+import { tokenOf } from '../../../shared/lib/takeawayToken';
 import { Printer, Receipt } from 'lucide-react';
 import FullPage from '../../../shared/ui/FullPage';
 import { ReceiptPaper } from '../../billing/components/InvoicePreview';
@@ -68,6 +69,7 @@ function ReceiptBody({ invoice }) {
           invoiceNo: invoice.invoice_number,
           date: new Date(invoice.created_at),
           tableNo: invoice.table_no ? `T-${invoice.table_no}` : null,
+          token: tokenOf(invoice),
           server: invoice.generated_by_name,
         }}
         items={(invoice.items ?? []).map((i) => ({ name: i.item_name, qty: i.quantity, amount: i.total_price }))}

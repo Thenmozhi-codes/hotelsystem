@@ -1,3 +1,4 @@
+import { tokenOf } from '../../../shared/lib/takeawayToken';
 import { memo } from 'react';
 import { motion } from 'motion/react';
 import { Check, CheckCheck, ChefHat, ChevronRight, Clock, ShoppingBag, UtensilsCrossed } from 'lucide-react';
@@ -119,7 +120,7 @@ function KotCard({ kot, now, onItemStatus, onKotStatus }) {
           <div className="min-w-0">
             <h3 className="flex items-center gap-2.5 leading-none text-slate-900">
               <Icon size={17} className="shrink-0 text-slate-400" aria-hidden="true" />
-              <span className={`truncate font-bold ${dineIn ? 'text-xl' : 'text-lg'}`}>{dineIn ? kot.table_no : 'Takeaway'}</span>
+              <span className={`truncate font-bold ${dineIn ? 'text-xl' : 'text-lg'}`}>{dineIn ? kot.table_no : `Takeaway ${tokenOf(kot) ?? ''}`}</span>
             </h3>
             <p className="mt-1 truncate text-[11px] text-slate-500">{kot.kot_number} · {kot.waiter_name}{kot.group_table_nos ? ` · ${kot.group_table_nos}` : ''}</p>
           </div>

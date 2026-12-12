@@ -1,3 +1,4 @@
+import { tokenOf } from '../../shared/lib/takeawayToken';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { apiErrorMessage } from '../../shared/lib/errors';
@@ -11,6 +12,7 @@ import {
   fetchOrder,
   mergeOrders,
   patchItemPrice,
+  patchItemQuantity,
   splitOrder,
 } from './api';
 
@@ -39,13 +41,13 @@ export function usePlaceOrder() {
 
       const order = await fetchOrder(id);
       const unsent = order.items.filter((i) => i.kot_id === null && i.status !== 'cancelled').map((i) => i.id);
-      if (unsent.length === 0) return { orderId: id, kotSent: false };
+      if (unsent.length === 0) return { orderId: id, kotSent: false, token: tokenOf(order) };
 
       await createKot(id, unsent);
-      return { orderId: id, kotSent: true };
+      return { orderId: id, kotSent: true, token: tokenOf(order) };
     },
-    onSuccess: ({ kotSent }) => {
-      if (kotSent) toast.success('Order Placed and KOT Sent to Kitchen!');
+    onSuccess: ({ kotSent, token }) => {
+      if (kotSent) toast.success(token ? `Token ${token} · KOT sent to kitchen` : 'Order Placed and KOT Sent to Kitchen!');
     },
     onError: (err) => toast.error(apiErrorMessage(err, 'Error placing order')),
     onSettled: () => {
@@ -73,6 +75,20 @@ export function useUpdateItemPrice(orderId) {
     onSuccess: () => toast.success('Price updated'),
     onError: (err) => toast.error(apiErrorMessage(err, 'Error updating price')),
     onSettled: () => queryClient.invalidateQueries({ queryKey: qk.orders.all }),
+  });
+}
+
+/** +/- on the payment screen. vars: { itemId, quantity } */
+export function useUpdateItemQuantity(orderId) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ itemId, quantity }) => patchItemQuantity(orderId, itemId, quantity),
+    onError: (err) => toast.error(apiErrorMessage(err, 'Error updating quantity')),
+    // returned, so isPending stays true until the fresh total has arrived
+    onSettled: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: qk.orders.all }),
+      queryClient.invalidateQueries({ queryKey: qk.kots.all }),
+    ]),
   });
 }
 

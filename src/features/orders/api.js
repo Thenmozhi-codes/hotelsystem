@@ -12,6 +12,9 @@ export const deleteOrderItem = (orderId, itemId) => api.delete(`/orders/${orderI
 export const patchItemPrice = (orderId, itemId, newPrice) =>
   api.patch(`/orders/${orderId}/items/${itemId}/price`, { new_price: newPrice });
 
+export const patchItemQuantity = (orderId, itemId, quantity) =>
+  api.patch(`/orders/${orderId}/items/${itemId}/quantity`, { quantity });
+
 /** Moves every item of `sourceOrderId` onto `orderId` and closes the source order (its table becomes free). */
 export const mergeOrders = async (orderId, sourceOrderId) =>
   (await api.post(`/orders/${orderId}/merge`, { source_order_id: sourceOrderId })).data.data;

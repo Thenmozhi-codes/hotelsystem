@@ -1,3 +1,4 @@
+import { tokenOf } from '../../../shared/lib/takeawayToken';
 import { useMemo, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Clock, ShoppingBag, UtensilsCrossed, X } from 'lucide-react';
@@ -45,7 +46,7 @@ export default function ActiveOrdersModal({ orders, tables, onOpen, onClose }) {
                   <button type="button" onClick={() => onOpen(o)} className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left transition-colors hover:border-orange-300 hover:bg-orange-50/50">
                     <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-white ${takeaway ? 'bg-emerald-600' : 'bg-orange-500'}`}><Icon size={22} /></span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-extrabold text-slate-900">{takeaway ? `Takeaway #${o.order_number}` : `Table ${tableNo[o.table_id] ?? '?'}`}</span>
+                      <span className="block truncate font-extrabold text-slate-900">{takeaway ? `Takeaway ${tokenOf(o) ?? `#${o.order_number}`}` : `Table ${tableNo[o.table_id] ?? '?'}`}</span>
                       <span className="block text-xs font-semibold capitalize text-slate-500">{o.status} · {o.items?.length ?? 0} {(o.items?.length ?? 0) === 1 ? "item" : "items"}</span>
                     </span>
                     <span className="text-right">

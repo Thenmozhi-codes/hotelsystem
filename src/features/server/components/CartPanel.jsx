@@ -1,3 +1,4 @@
+import { tokenOf } from '../../../shared/lib/takeawayToken';
 import { useEffect, useMemo, useRef } from 'react';
 import { Banknote, Package, Send, ShoppingBag, Trash2 } from 'lucide-react';
 import { selectCartCount, selectCartTotal, useCartStore } from '../../cart/store';
@@ -93,7 +94,7 @@ export default function CartPanel({ existingOrder, selectedTable, canPlace, isPl
           )}
           {mode === 'takeaway' && (
             <span className="ml-auto flex items-center gap-1 whitespace-nowrap rounded-lg bg-emerald-800/50 px-3 py-1 text-sm font-bold text-emerald-300">
-              <Package size={12} /> Takeaway
+              <Package size={12} /> Takeaway {tokenOf(existingOrder)}
             </span>
           )}
         </div>

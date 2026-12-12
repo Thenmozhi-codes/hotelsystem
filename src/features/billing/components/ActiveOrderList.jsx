@@ -1,3 +1,4 @@
+import { tokenOf } from '../../../shared/lib/takeawayToken';
 import { Lock } from 'lucide-react';
 import { useNow } from '../../../shared/hooks/useNow';
 import { STATUS, statusOf } from '../../server/tableStatus';
@@ -33,7 +34,7 @@ export default function ActiveOrderList({ orders, tableById, userId, selectedId,
               <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1 ${selected ? 'bg-accent' : 'bg-transparent'}`} />
               <div className="min-w-0 flex-1">
                 <h3 className="flex flex-wrap items-center gap-2 text-lg font-semibold leading-tight text-slate-900">
-                  {order.table_no ? order.table_no : 'Takeaway'}
+                  {order.table_no ? order.table_no : `Takeaway ${tokenOf(order) ?? ''}`}
                   {locked && (
                     <span className="flex items-center gap-1 rounded-full bg-danger/10 px-2 py-0.5 text-xs font-semibold text-danger">
                       <Lock size={10} /> {table.locked_by_name?.split(' ')[0] || 'Waiter'}
