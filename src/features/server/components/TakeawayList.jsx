@@ -1,6 +1,6 @@
-import { Package, ShoppingBag } from 'lucide-react';
+import { Banknote, Package, ShoppingBag } from 'lucide-react';
 
-export default function TakeawayList({ orders, onNew, onOpen }) {
+export default function TakeawayList({ orders, onNew, onOpen, onPay }) {
   return (
     <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-6">
       <div className="flex items-center justify-between mb-5">
@@ -17,20 +17,27 @@ export default function TakeawayList({ orders, onNew, onOpen }) {
         </button>
 
         {orders.map((order) => (
-          <button
-            key={order.id}
-            onClick={() => onOpen(order.id)}
-            className="relative p-5 rounded-2xl flex flex-col items-center justify-center gap-2 transition-all border-2 bg-white text-slate-700 border-slate-200 hover:border-emerald-400 hover:text-emerald-600 shadow-sm active:scale-95 h-36"
-          >
-            <div className="p-3 rounded-full bg-emerald-50 mb-1 text-emerald-500">
-              <ShoppingBag size={22} />
-            </div>
-            <h3 className="font-bold text-sm text-center line-clamp-1">#{order.order_number}</h3>
-            <p className="text-[10px] text-slate-500 uppercase font-bold tracking-wider">{order.status}</p>
-            <div className="absolute top-2 right-2 bg-slate-100 text-slate-600 text-[9px] font-bold px-1.5 py-0.5 rounded-md">
-              {order.items?.length || 0} items
-            </div>
-          </button>
+          <div key={order.id} className="relative flex h-36 flex-col overflow-hidden rounded-2xl border-2 border-slate-200 bg-white shadow-sm">
+            <button
+              type="button"
+              onClick={() => onOpen(order.id)}
+              className={`relative flex flex-1 cursor-pointer flex-col items-center justify-center gap-1 p-3 text-slate-700 transition-all active:bg-emerald-50 ${onPay ? 'pb-1' : ''}`}
+            >
+              <div className="rounded-full bg-emerald-50 p-2.5 text-emerald-500">
+                <ShoppingBag size={20} />
+              </div>
+              <h3 className="line-clamp-1 text-center text-sm font-bold">#{order.order_number}</h3>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{order.status}</p>
+              <div className="absolute right-2 top-2 rounded-md bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-600">
+                {order.items?.length || 0} items
+              </div>
+            </button>
+            {onPay && (
+              <button type="button" onClick={() => onPay(order)} className="flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 bg-slate-900 text-sm font-bold text-white active:bg-slate-700">
+                <Banknote size={18} /> Pay
+              </button>
+            )}
+          </div>
         ))}
       </div>
     </div>

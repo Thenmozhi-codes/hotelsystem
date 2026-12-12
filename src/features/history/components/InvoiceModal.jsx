@@ -1,56 +1,50 @@
-import { Printer, Receipt, X } from 'lucide-react';
+import { Printer, Receipt } from 'lucide-react';
+import FullPage from '../../../shared/ui/FullPage';
 import { ReceiptPaper } from '../../billing/components/InvoicePreview';
 
 const handlePrint = () => window.print();
 
-/** Receipt dialog. State (which invoice, loading, error) is owned by the page. */
+/** Receipt page. State (which invoice, loading, error) is owned by the page. */
 export default function InvoiceModal({ invoice, isLoading, isError, onRetry, onClose }) {
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-end justify-center sm:items-center sm:p-4">
-      <div className="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl w-full max-w-md max-h-[94dvh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-        <div className="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50/80 shrink-0">
-          <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-            <Receipt size={22} className="text-primary" /> Invoice Details
-          </h2>
-          <div className="flex items-center gap-2">
-            {invoice && (
-              <button onClick={handlePrint} aria-label="Print" className="flex h-[var(--tap)] w-[var(--tap)] items-center justify-center rounded-full bg-white border border-slate-300 text-slate-700 active:bg-slate-100">
-                <Printer size={20} />
-              </button>
-            )}
-            <button onClick={onClose} aria-label="Close" className="flex h-[var(--tap)] w-[var(--tap)] items-center justify-center rounded-full bg-slate-200/70 text-slate-700 active:bg-slate-300">
-              <X size={22} />
-            </button>
-          </div>
-        </div>
-
-        {isLoading && (
-          <div className="p-12 flex justify-center">
-            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary" />
-          </div>
-        )}
-
-        {isError && (
-          <div className="p-10 text-center text-slate-600">
-            Failed to fetch invoice details.{' '}
-            <button onClick={onRetry} className="text-primary font-bold underline">Retry</button>
-          </div>
-        )}
-
-        {invoice && <ReceiptBody invoice={invoice} />}
-
-        <div className="p-4 border-t border-slate-200 flex justify-end gap-3 bg-slate-50/80 shrink-0">
-          <button onClick={onClose} className="h-[var(--tap)] px-6 bg-slate-200 active:bg-slate-300 text-slate-800 text-base font-semibold rounded-xl transition-colors">
+    <FullPage
+      title="Invoice details"
+      description={invoice?.invoice_number}
+      icon={<Receipt size={24} />}
+      size="sm"
+      card={false}
+      onClose={onClose}
+      actions={invoice && (
+        <button type="button" onClick={handlePrint} className="flex h-[var(--tap)] cursor-pointer items-center gap-2 rounded-xl bg-accent px-5 text-base font-semibold text-slate-900 active:brightness-95">
+          <Printer size={20} /> Print
+        </button>
+      )}
+      footer={(
+        <div className="grid grid-cols-2 gap-3">
+          <button type="button" onClick={onClose} className="flex h-[var(--tap-lg)] cursor-pointer items-center justify-center rounded-2xl border border-slate-300 bg-white text-lg font-semibold text-slate-800 active:bg-slate-100">
             Close
           </button>
-          {invoice && (
-            <button onClick={handlePrint} className="h-[var(--tap)] px-6 bg-accent active:brightness-95 text-slate-900 text-base font-semibold rounded-xl transition-colors flex items-center gap-2">
-              <Printer size={18} /> Print
-            </button>
-          )}
+          <button type="button" onClick={handlePrint} disabled={!invoice} className="flex h-[var(--tap-lg)] cursor-pointer items-center justify-center gap-2 rounded-2xl bg-accent text-lg font-semibold text-slate-900 active:brightness-95 disabled:cursor-not-allowed disabled:opacity-50">
+            <Printer size={20} /> Print
+          </button>
         </div>
-      </div>
-    </div>
+      )}
+    >
+      {isLoading && (
+        <div className="flex justify-center p-12">
+          <div className="h-10 w-10 animate-spin rounded-full border-b-2 border-primary" />
+        </div>
+      )}
+
+      {isError && (
+        <div className="flex flex-col items-center gap-4 p-10 text-center text-lg text-slate-600">
+          Failed to fetch invoice details.
+          <button type="button" onClick={onRetry} className="h-[var(--tap)] cursor-pointer rounded-xl bg-accent px-6 text-base font-semibold text-slate-900 active:brightness-95">Retry</button>
+        </div>
+      )}
+
+      {invoice && <ReceiptBody invoice={invoice} />}
+    </FullPage>
   );
 }
 
@@ -60,7 +54,7 @@ function ReceiptBody({ invoice }) {
   const gst = invoice.invoice_type === 'gst' || num(invoice.total_tax) > 0;
   const modes = [...new Set((invoice.payments ?? []).map((p) => p.payment_mode))].join(' + ');
   return (
-    <div className="flex-1 overflow-y-auto bg-slate-100 p-5">
+    <div className="rounded-2xl bg-slate-100 p-5">
       <ReceiptPaper
         shop={{
           name: st?.restaurant_name || 'Restaurant',

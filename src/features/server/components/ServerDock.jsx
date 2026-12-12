@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Home, LayoutGrid, LogOut, Maximize, Plus, ReceiptText, RefreshCw, Search, ShoppingBag } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { ArrowLeft, History, Home, LayoutGrid, LogOut, Maximize, Plus, ReceiptText, RefreshCw, Search, ShoppingBag } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useCartStore } from '../../cart/store';
@@ -8,12 +9,13 @@ import { useActiveOrders } from '../../orders/hooks';
 import { qk } from '../../../shared/lib/queryKeys';
 import { useServerStore } from '../store';
 import { quickAddMode } from '../../cashier/components/CashierMenuPanel';
+import { confirmAction } from '../../../shared/ui/touch/confirm';
 
 /** True when it is fine to leave the order screen (empty cart, or the waiter agrees to drop it). */
-const canLeaveOrder = () => {
+const canLeaveOrder = async () => {
   const view = useServerStore.getState().view;
   const items = useCartStore.getState().items;
-  return view !== 'order' || items.length === 0 || window.confirm('Discard the items in the cart?');
+  return view !== 'order' || items.length === 0 || confirmAction({ title: 'Discard the items in the cart?', message: 'They have not been sent to the kitchen.', confirmLabel: 'Discard' });
 };
 
 function Tile({ label, Icon, primary, hint, badge, active, disabled, onClick }) {
@@ -49,11 +51,18 @@ export default function ServerDock() {
   const view = useServerStore((s) => s.view);
   const mode = useServerStore((s) => s.mode);
   const activeCount = (useActiveOrders().data ?? []).length;
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const isCashier = pathname.startsWith('/cashier');
+  const onHistory = pathname === '/cashier/history';
 
   const actions = useMemo(() => {
     const st = () => useServerStore.getState();
-    const toTables = (nextMode) => {
-      if (!canLeaveOrder()) return;
+    // On the cashier's History page the order screens are not mounted: go back to them, asking for the right one.
+    const fromHistory = (state) => { navigate('/cashier', { state }); };
+    const toTables = async (nextMode) => {
+      if (onHistory) return fromHistory({ mode: nextMode });
+      if (!(await canLeaveOrder())) return;
       st().backToTables();
       st().setMode(nextMode);
       queryClient.invalidateQueries({ queryKey: qk.tables.all });
@@ -62,41 +71,50 @@ export default function ServerDock() {
       home: () => toTables('dinein'),
       tables: () => toTables('dinein'),
       takeaway: () => toTables('takeaway'),
-      newTakeaway: () => {
-        if (!canLeaveOrder()) return;
+      newTakeaway: async () => {
+        if (onHistory) return fromHistory({ mode: 'takeaway' });
+        if (!(await canLeaveOrder())) return;
         st().setMode('takeaway');
         st().openTakeaway();
       },
-      back: () => canLeaveOrder() && st().backToTables(),
+      back: async () => {
+        if (onHistory) return fromHistory({ mode: 'dinein' });
+        if (await canLeaveOrder()) st().backToTables();
+      },
       search: () => st().view === 'order' && quickAddMode(useServerStore),
-      orders: () => { if (canLeaveOrder()) st().openOrders(); },
+      orders: async () => {
+        if (onHistory) return fromHistory({ view: 'orders' });
+        if (await canLeaveOrder()) st().openOrders();
+      },
+      history: () => navigate('/cashier/history'),
       refresh: () => { queryClient.invalidateQueries(); toast.success('Refreshed'); },
       fullscreen: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()),
     };
-  }, [queryClient]);
+  }, [queryClient, navigate, onHistory]);
 
   // F-key shortcuts. preventDefault so the browser's own F1 help / F3 find stay out of the way.
   useEffect(() => {
     const onKey = (e) => {
-      const map = { F1: actions.home, F2: actions.tables, F3: actions.takeaway, F4: actions.orders };
+      const map = { F1: actions.home, F2: actions.tables, F3: actions.takeaway, F4: actions.orders, ...(isCashier ? { F5: actions.history } : {}) };
       if (map[e.key]) { e.preventDefault(); map[e.key](); }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); actions.search(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [actions]);
+  }, [actions, isCashier]);
 
-  const onTables = view === 'tables';
+  const onTables = view === 'tables' && !onHistory;
   return (
     <nav className="shrink-0 overflow-x-auto border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-4px_14px_rgba(60,40,20,0.06)]" aria-label="Shortcuts">
       <div className="mx-auto flex w-max items-center gap-3">
         <Tile label="Home" Icon={Home} primary hint="F1" onClick={actions.home} />
-        <Tile label="Back" Icon={ArrowLeft} disabled={onTables} onClick={actions.back} />
+        <Tile label="Back" Icon={ArrowLeft} disabled={onTables && !onHistory} onClick={actions.back} />
         <Tile label="Tables" Icon={LayoutGrid} hint="F2" active={onTables && mode === 'dinein'} onClick={actions.tables} />
         <Tile label="Takeaway" Icon={ShoppingBag} hint="F3" active={onTables && mode === 'takeaway'} onClick={actions.takeaway} />
         <Tile label="New Take" Icon={Plus} onClick={actions.newTakeaway} />
-        <Tile label="Quick Add" Icon={Search} hint="Ctrl+K" disabled={view !== 'order'} onClick={actions.search} />
-        <Tile label="Open Orders" Icon={ReceiptText} hint="F4" badge={activeCount} active={view === 'orders'} onClick={actions.orders} />
+        <Tile label="Quick Add" Icon={Search} hint="Ctrl+K" disabled={view !== 'order' || onHistory} onClick={actions.search} />
+        <Tile label="Open Orders" Icon={ReceiptText} hint="F4" badge={activeCount} active={view === 'orders' && !onHistory} onClick={actions.orders} />
+        {isCashier && <Tile label="History" Icon={History} hint="F5" active={onHistory} onClick={actions.history} />}
         <span className="mx-1 h-11 w-px bg-slate-200" />
         <Tile label="Refresh" Icon={RefreshCw} onClick={actions.refresh} />
         <Tile label="Full" Icon={Maximize} onClick={actions.fullscreen} />

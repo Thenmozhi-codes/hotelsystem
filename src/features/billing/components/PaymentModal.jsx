@@ -1,133 +1,194 @@
 import { useState } from 'react';
-import { Delete, X } from 'lucide-react';
-import { PAYMENT_MODES } from '../utils';
 
-const NOTES = [10, 20, 50, 100, 200, 500];
-const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '⌫'];
-const MODE_LABEL = { cash: 'Cash', card: 'Card', upi: 'UPI / QR' };
+// Tints follow the real notes, so the cashier can match by colour.
+const NOTES = [
+  [10, 'bg-[#ead8c8] border-[#b98e6c] text-[#5c3517]'],
+  [20, 'bg-[#eef3c4] border-[#b7c24a] text-[#47500a]'],
+  [50, 'bg-[#d3f0f6] border-[#5cbdd1] text-[#0b4f5e]'],
+  [100, 'bg-[#e6e0f6] border-[#a190d6] text-[#3b2b75]'],
+  [500, 'bg-[#e2e3de] border-[#999d90] text-[#33362d]'],
+];
+const PERCENTS = [10, 20, 30, 40];
+const MODES = [
+  { key: 'cash', label: 'CASH' },
+  { key: 'card', label: 'CARD' },
+  { key: 'upi', label: 'UPI / QR' },
+];
+const SPLITS = [
+  { key: 'card', label: 'CASH / CARD' },
+  { key: 'upi', label: 'CASH / UPI' },
+];
+const money = (n) => Number(n).toFixed(2);
+const key = 'bg-white border-slate-200 text-slate-900 shadow-sm hover:bg-slate-50';
+const tab = 'bg-white border-slate-200 text-slate-700 hover:border-slate-400 aria-pressed:border-slate-900 aria-pressed:bg-slate-900 aria-pressed:text-white';
+const btn = 'cursor-pointer select-none rounded-xl border font-semibold transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40';
 
-const money = (n) => `₹${Number(n).toFixed(2)}`;
-
-/**
- * Take the payment, in two columns: the bill on the left, the payment on the right
- * (mode chips, amount + Exact, numpad, note chips, change) and one saffron Pay button.
- * `items` and `totals` are optional; without them the left column only shows the amount due.
- */
-export default function PaymentModal({ total, mode, onMode, pending, onConfirm, onClose, title, items = [], totals = null }) {
+/** Cashier payment page: bill and discounts on the left, modes, numpad and rupee notes on the right. */
+export default function PaymentModal({
+  total, mode, onMode, pending, onConfirm, onClose, title, items = [], totals,
+  orderNo, waiter, extras, blocked, locked, onEditItem, onDeleteItem, discountType, discountValue, onDiscount, onPreview,
+}) {
   const [typed, setTyped] = useState('');
-  const received = typed === '' ? 0 : Number(typed);
-  const cash = mode === 'cash';
-  const short = Math.max(0, total - received);
-  const change = Math.max(0, received - total);
-  const canPay = !pending && (!cash || received >= total);
-  const lines = items.filter((i) => i.status !== 'cancelled');
+  const [split, setSplit] = useState(null); // null | 'card' | 'upi'
+  const [manual, setManual] = useState(false); // numpad types a discount instead of an amount
+  const [discText, setDiscText] = useState('');
 
-  const press = (k) => setTyped((t) => (k === '⌫' ? t.slice(0, -1) : t.length >= 8 ? t : (t + k).replace(/^0+(?=\d)/, '')));
-  const addNote = (n) => setTyped(String((typed === '' ? 0 : Number(typed)) + n));
+  const lines = items.filter((i) => i.status !== 'cancelled');
+  const qty = lines.reduce((s, i) => s + Number(i.quantity), 0);
+  const amount = Number(typed) || 0;
+  const cash = !split && mode === 'cash';
+  const valid = !blocked && total > 0 && (split ? amount > 0 && amount < total : !cash || amount >= total);
+  const canPay = !pending && !manual && valid;
+
+  const pay = () => {
+    if (!canPay) return;
+    if (split) {
+      const first = Math.round(amount * 100) / 100;
+      onConfirm(total, [
+        { mode: 'cash', amount: first },
+        { mode: split }, // no amount: takes whatever is left of the invoice
+      ]);
+    } else onConfirm(cash ? amount : total);
+  };
+
+  const press = (k) => {
+    const next = (t) => (t.length >= 7 ? t : (t + k).replace(/^0+(?=\d)/, ''));
+    if (manual) setDiscText(next);
+    else setTyped(next);
+  };
+  const clear = () => (manual ? setDiscText('') : setTyped(''));
+  const enter = () => {
+    if (!manual) return pay();
+    const v = Number(discText) || 0;
+    onDiscount(v > 0 ? 'fixed' : null, v);
+    setManual(false);
+    setTyped('');
+  };
+  const percent = (p) => {
+    const on = discountType === 'percentage' && Number(discountValue) === p;
+    onDiscount(on ? null : 'percentage', on ? 0 : p); // tap again to remove
+    setManual(false);
+    setTyped('');
+  };
+  const pickMode = (m) => { onMode(m); setSplit(null); setTyped(''); };
+  const pickSplit = (m) => { onMode('cash'); setSplit(m); setTyped(''); setManual(false); };
+
+  let status = `Collect ₹${money(total)}`;
+  if (blocked) status = blocked;
+  else if (manual) status = `Type discount in ₹, then Enter`;
+  else if (split) status = valid ? `Cash ₹${money(amount)} + ${split.toUpperCase()} ₹${money(total - amount)}` : 'Type the cash part';
+  else if (cash && amount > 0) status = amount >= total ? `Change ₹${money(amount - total)}` : `Balance ₹${money(total - amount)}`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" role="dialog" aria-modal="true" aria-label="Payment">
-      <div className="flex max-h-full w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl md:flex-row">
-        {/* Left: the bill */}
-        <section aria-label="Bill" className="flex max-h-[40%] min-h-0 shrink-0 flex-col border-b border-slate-200 bg-slate-50 md:max-h-none md:w-[42%] md:border-b-0 md:border-r">
-          <div className="shrink-0 px-5 pb-2 pt-4">
-            <h2 className="text-lg font-semibold text-slate-900">Bill · {title}</h2>
+    <div className="h-full min-h-0 overflow-auto bg-slate-100 p-3 text-slate-900">
+      <div className="flex min-h-full flex-col gap-3 lg:h-full lg:min-h-0 lg:flex-row">
+        {/* Left: bill */}
+        <section aria-label="Bill" className="flex min-h-0 flex-col gap-2 lg:w-[47%]">
+          <div className="flex flex-wrap gap-x-8 text-lg font-bold">
+            <span>Table: {title}</span>
+            {orderNo && <span>Order: {orderNo}</span>}
+            {waiter && <span>{waiter}</span>}
           </div>
-
-          <div className="min-h-0 flex-1 overflow-y-auto px-5">
-            {lines.length > 0 && (
-              <ul className="divide-y divide-dashed divide-slate-200 text-[15px]">
-                {lines.map((i) => (
-                  <li key={i.id} className="flex items-baseline justify-between gap-3 py-2">
-                    <span className="min-w-0 flex-1 text-slate-800"><span className="font-semibold tabular-nums">{i.quantity}x</span> {i.item_name}</span>
-                    <span className="font-medium tabular-nums text-slate-900">{money(i.total_price)}</span>
-                  </li>
+          <div className="flex flex-wrap items-center gap-2">
+            {extras}
+          </div>
+          <div className="h-60 overflow-y-auto rounded-xl border border-slate-200 bg-white lg:min-h-0 lg:h-auto lg:flex-1">
+            <table className="w-full border-collapse text-sm font-semibold tabular-nums">
+              <thead className="sticky top-0 bg-slate-900 text-white">
+                <tr>{['SNO', 'ITEM', 'QTY', 'PRICE', 'AMOUNT'].map((h) => <th key={h} className="px-3 py-2 text-left">{h}</th>)}</tr>
+              </thead>
+              <tbody>
+                {lines.map((i, n) => (
+                  <tr key={i.id} className="border-b border-slate-100 [&>td]:px-3 [&>td]:py-1.5">
+                    <td>{n + 1}</td>
+                    <td className="uppercase">
+                      <span className="flex items-center justify-between gap-2">
+                        {i.item_name}
+                        <span className="flex shrink-0 gap-1">
+                          <button type="button" disabled={locked} onClick={() => onEditItem(i)} aria-label={`Edit ${i.item_name}`} className={`${btn} h-7 w-7 bg-white`}>✎</button>
+                          <button type="button" disabled={locked} onClick={() => onDeleteItem(i.id)} aria-label={`Delete ${i.item_name}`} className={`${btn} h-7 w-7 bg-white text-red-700`}>✕</button>
+                        </span>
+                      </span>
+                    </td>
+                    <td>{i.quantity}</td>
+                    <td className="text-right">{money(i.total_price / i.quantity)}</td>
+                    <td className="text-right">{money(i.total_price)}</td>
+                  </tr>
                 ))}
-              </ul>
+              </tbody>
+            </table>
+          </div>
+
+          <div className="flex gap-2">
+            <div className="flex w-2/5 flex-col items-center justify-center rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-500 [&>span:nth-child(even)]:text-2xl [&>span:nth-child(even)]:text-slate-900">
+              <span>No Of Items</span><span>{lines.length}</span>
+              <span className="mt-2">No Of Qty</span><span>{qty}</span>
+            </div>
+            {totals && (
+              <dl className="grid flex-1 grid-cols-2 rounded-xl border border-slate-200 bg-white px-4 py-2 font-medium tabular-nums [&>dd]:text-right">
+                <dt>Sub Total</dt><dd>{money(totals.subtotal)}</dd>
+                <dt>GST</dt><dd>{money(totals.tax)}</dd>
+                <dt>Discount</dt><dd>{money(totals.discount)}</dd>
+                <dt>Rounding</dt><dd>{money(totals.roundOff)}</dd>
+                <dt className="border-t border-dashed border-slate-300 pt-1 text-2xl font-bold">Total</dt>
+                <dd className="border-t border-dashed border-slate-300 pt-1 text-2xl font-bold">₹{money(total)}</dd>
+              </dl>
             )}
           </div>
 
-          <div className="shrink-0 space-y-1.5 border-t border-dashed border-slate-300 px-5 pb-4 pt-3 tabular-nums">
-            {totals && (
-              <div className="space-y-1 text-[15px]">
-                <div className="flex justify-between"><span className="text-slate-500">Subtotal</span><span className="text-slate-800">{money(totals.subtotal)}</span></div>
-                <div className="flex justify-between"><span className="text-slate-500">Tax</span><span className="text-slate-800">{money(totals.tax)}</span></div>
-                {totals.discount > 0 && <div className="flex justify-between text-success"><span>Discount</span><span>-{money(totals.discount)}</span></div>}
-                {Math.abs(totals.roundOff) >= 0.005 && (
-                  <div className="flex justify-between text-[13px] text-slate-400"><span>Round off</span><span>{totals.roundOff > 0 ? '+' : '-'}{money(Math.abs(totals.roundOff))}</span></div>
-                )}
-              </div>
-            )}
-            <p className="pt-1 text-[13px] text-slate-500">Amount due</p>
-            <p className="text-[40px] font-semibold leading-none text-slate-900">₹{total}</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={onClose} disabled={pending || !onClose} className={`${btn} h-11 border-slate-300 bg-white px-5 text-slate-700`}>Back</button>
+            {PERCENTS.map((p) => (
+              <button key={p} type="button" onClick={() => percent(p)} aria-pressed={discountType === 'percentage' && Number(discountValue) === p}
+                className={`${btn} h-11 flex-1 whitespace-nowrap text-sm ${tab}`}>{p}% Dis</button>
+            ))}
+            <button type="button" aria-pressed={manual} onClick={() => { setManual((m) => !m); setDiscText(''); }}
+              className={`${btn} h-11 px-3 text-sm ${tab}`}>Manual Discount</button>
+            <button type="button" onClick={onPreview} className={`${btn} h-11 px-3 text-sm ${tab}`}>Draft Bill</button>
           </div>
         </section>
 
-        {/* Right: the payment */}
-        <section aria-label="Payment" className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <div className="flex shrink-0 items-center justify-between px-5 pb-1 pt-3">
-            <h2 className="text-lg font-semibold text-slate-900">Payment</h2>
-            <button type="button" onClick={onClose} aria-label="Close" className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100"><X size={22} /></button>
+        {/* Right: payment */}
+        <section aria-label="Payment" className="flex min-h-0 flex-1 flex-col gap-2">
+          <div className="grid grid-cols-3 gap-2">
+            {MODES.map((m) => (
+              <button key={m.key} type="button" aria-pressed={!split && mode === m.key} onClick={() => pickMode(m.key)}
+                className={`${btn} h-12 ${tab}`}>{m.label}</button>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {SPLITS.map((s) => (
+              <button key={s.key} type="button" aria-pressed={split === s.key} onClick={() => pickSplit(s.key)}
+                className={`${btn} h-12 ${tab}`}>{s.label}</button>
+            ))}
+          </div>
+          <div className="flex items-center justify-between gap-3 text-lg font-bold">
+            <span aria-live="polite">{status}</span>
+            <span className="flex items-center gap-2">Paid Amt
+              <output className="w-32 rounded-lg border border-slate-200 bg-white px-3 py-0.5 text-right tabular-nums">{money(amount)}</output>
+            </span>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-3">
-            <div role="group" aria-label="Payment mode" className="grid grid-cols-3 gap-2">
-              {PAYMENT_MODES.map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  aria-pressed={mode === m}
-                  onClick={() => { onMode(m); setTyped(''); }}
-                  className={`h-12 cursor-pointer rounded-lg border text-[15px] font-semibold transition-colors ${mode === m ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-400'}`}
-                >
-                  {MODE_LABEL[m] ?? m}
-                </button>
+          <div className="grid min-h-[420px] flex-1 lg:min-h-0 grid-cols-[3fr_2fr] gap-2">
+            <div className="flex flex-col gap-2">
+              <button type="button" disabled={manual || !!split} onClick={() => setTyped(String(total))} className={`${btn} h-11 border-orange-300 bg-orange-50 text-lg text-orange-800`}>Exact Amount</button>
+              <div className="flex h-11 items-center justify-center rounded-xl border-2 border-slate-900 bg-white text-3xl font-bold tabular-nums">
+                {manual ? `Disc ₹${discText || 0}` : money(amount)}
+              </div>
+              <div className="grid flex-1 grid-cols-3 gap-1.5">
+                {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((k) => (
+                  <button key={k} type="button" onClick={() => press(k)} className={`${btn} text-2xl ${key}`}>{k}</button>
+                ))}
+                <button type="button" onClick={clear} className={`${btn} border-red-200 bg-red-50 text-xl text-red-700`}>Clear</button>
+                <button type="button" onClick={() => press('0')} className={`${btn} text-2xl ${key}`}>0</button>
+                <button type="button" onClick={enter} disabled={!manual && !canPay} className={`${btn} border-transparent bg-accent text-xl text-slate-900 disabled:bg-slate-200 disabled:opacity-100 disabled:text-slate-400`}>{pending ? '…' : 'Enter'}</button>
+              </div>
+            </div>
+            <div className="flex flex-col gap-2">
+              {NOTES.map(([n, tint]) => (
+                <button key={n} type="button" disabled={manual} onClick={() => setTyped(String(amount + n))} className={`${btn} min-h-9 flex-1 text-2xl ${tint}`}>₹ {n}</button>
               ))}
             </div>
-
-            {cash ? (
-              <div className="mt-3">
-                <div className="flex gap-2">
-                  <div className={`flex h-14 flex-1 items-center justify-end rounded-lg border px-4 text-2xl font-semibold tabular-nums ${typed === '' ? 'border-slate-200 text-slate-300' : 'border-slate-900 text-slate-900'}`}>{typed === '' ? total : typed}</div>
-                  <button type="button" onClick={() => setTyped(String(total))} className="h-14 cursor-pointer rounded-lg border border-slate-300 bg-white px-4 text-[15px] font-semibold text-slate-800 transition-colors hover:border-slate-900 active:scale-[0.98]">Exact</button>
-                </div>
-
-                <div className="mt-2 grid grid-cols-3 gap-2">
-                  {KEYS.map((k) => (
-                    <button key={k} type="button" onClick={() => press(k)} aria-label={k === '⌫' ? 'Backspace' : k} className="flex h-12 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-xl font-semibold tabular-nums text-slate-900 transition-colors hover:bg-slate-50 active:scale-95">
-                      {k === '⌫' ? <Delete size={20} /> : k}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {NOTES.map((n) => (
-                    <button key={n} type="button" onClick={() => addNote(n)} className="h-11 min-w-[3.5rem] flex-1 cursor-pointer rounded-lg border border-slate-300 bg-white px-2 text-[15px] font-semibold tabular-nums text-slate-800 transition-colors hover:border-slate-900 active:scale-95">+₹{n}</button>
-                  ))}
-                  <button type="button" onClick={() => setTyped('')} className="h-11 min-w-[3.5rem] flex-1 cursor-pointer rounded-lg px-2 text-[15px] font-semibold text-slate-600 transition-colors hover:bg-slate-100">Clear</button>
-                </div>
-
-                <div className={`mt-3 flex items-center justify-between rounded-lg px-4 py-3 ${received >= total ? 'bg-success/10' : 'bg-st-occupied-soft'}`}>
-                  <span className={`text-[15px] font-semibold ${received >= total ? 'text-success' : 'text-st-occupied'}`}>{received >= total ? 'Change' : 'Still to pay'}</span>
-                  <span className="text-2xl font-semibold tabular-nums text-slate-900">₹{received >= total ? change : short}</span>
-                </div>
-              </div>
-            ) : (
-              <p className="mt-3 rounded-lg bg-slate-50 px-4 py-3 text-[15px] text-slate-600">
-                Collect <span className="font-semibold tabular-nums text-slate-900">₹{total}</span> by {MODE_LABEL[mode] ?? mode}, then confirm.
-              </p>
-            )}
-          </div>
-
-          <div className="shrink-0 border-t border-slate-200 p-4">
-            <button
-              type="button"
-              disabled={!canPay}
-              onClick={() => onConfirm(cash ? received : total)}
-              className="h-14 w-full cursor-pointer rounded-lg bg-accent text-lg font-semibold tabular-nums text-slate-900 transition-[filter,transform] hover:brightness-95 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:active:scale-100"
-            >
-              {pending ? 'Processing…' : `Pay ₹${total}`}
-            </button>
           </div>
         </section>
       </div>

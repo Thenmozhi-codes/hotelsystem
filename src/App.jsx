@@ -10,15 +10,12 @@ import Login from './pages/Login';
 import CommonLogin from './pages/CommonLogin';
 import AdminLayout from './layouts/AdminLayout';
 import POSLayout from './layouts/POSLayout';
-import CashierLayout from './layouts/CashierLayout';
 import AdminDashboard from './features/dashboard/DashboardPage';
 import AdminHub from './features/admin/AdminHub';
 import { ADMIN_SECTIONS, LEGACY_REDIRECTS } from './features/admin/adminNav';
 import KitchenPage from './features/kitchen/KitchenPage';
 import ServerPage from './features/server/ServerPage';
-import CashierBillingPage from './features/billing/CashierBillingPage';
 import HistoryPage from './features/history/HistoryPage';
-import CashierOrderPage from './features/cashier/CashierOrderPage';
 
 import { Toaster } from 'sonner';
 import ConfirmHost from './shared/ui/touch/ConfirmHost';
@@ -66,12 +63,12 @@ function App() {
               </Route>
             </Route>
 
-            {/* Cashier Routes — kiosk shell: top bar + bottom dock, no sidebar */}
+            {/* Cashier Routes: the waiter's screens plus Payment (canPay). History is the only extra page. */}
             <Route element={<ProtectedRoute allowedRoles={['cashier', 'admin']} />}>
-              <Route element={<CashierLayout />}>
-                <Route path="/cashier" element={<CashierBillingPage />} />
-                <Route path="/cashier/take-order" element={<CashierOrderPage />} />
-                <Route path="/cashier/history" element={<HistoryPage />} />
+              <Route element={<POSLayout roleType="cashier" />}>
+                <Route path="/cashier" element={<ServerPage canPay />} />
+                <Route path="/cashier/take-order" element={<Navigate to="/cashier" replace />} />
+                <Route path="/cashier/history" element={<div className="h-full p-3 sm:p-4"><HistoryPage /></div>} />
               </Route>
             </Route>
 

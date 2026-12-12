@@ -6,7 +6,7 @@ const tabClass = (active) =>
 
 export default function MenuToolbar({ tab, onTab, search, onSearch, categoryFilter, onCategoryFilter, categories, hideTabs = false }) {
   return (
-    <div className="flex flex-col lg:flex-row gap-4 justify-between items-start lg:items-center bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+    <div className="flex flex-col lg:flex-row lg:flex-wrap gap-4 justify-between items-start lg:items-center bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
       {!hideTabs && <div className="flex space-x-1 bg-slate-100 p-1 rounded-xl w-full sm:w-max overflow-x-auto">
         <button onClick={() => onTab('items')} className={tabClass(tab === 'items')}>
           <ListFilter size={18} /> Menu Items
@@ -27,16 +27,17 @@ export default function MenuToolbar({ tab, onTab, search, onSearch, categoryFilt
             enterKeyHint="search" className="min-h-[var(--tap)] w-full pl-11 pr-4 bg-slate-50 border border-slate-300 rounded-xl focus:border-primary outline-none text-base transition-colors"
           />
         </div>
-        {tab === 'items' && (
-          <TouchSelect
-            title="Category"
-            className="sm:w-60"
-            value={categoryFilter}
-            onChange={onCategoryFilter}
-            options={[{ value: 'all', label: 'All categories' }, ...categories.map((c) => ({ value: c.id.toString(), label: c.name }))]}
-          />
-        )}
       </div>
+
+      {tab === 'items' && (
+        <TouchSelect
+          title="Category"
+          className="w-full lg:basis-full"
+          value={categoryFilter}
+          onChange={onCategoryFilter}
+          options={[{ value: 'all', label: 'All categories' }, ...categories.map((c) => ({ value: c.id.toString(), label: c.name }))]}
+        />
+      )}
     </div>
   );
 }

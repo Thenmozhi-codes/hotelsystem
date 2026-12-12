@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useFluidRoot } from '../shared/hooks/useFluidRoot';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { format } from 'date-fns';
 import { ChevronRight, LogOut, Menu, UtensilsCrossed, X } from 'lucide-react';
@@ -11,6 +12,7 @@ import PageTransition from '../shared/ui/PageTransition';
  * and the section's tiles or the chosen screen on the right.
  */
 export default function AdminLayout() {
+  useFluidRoot();
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);

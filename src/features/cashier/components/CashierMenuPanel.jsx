@@ -1,7 +1,7 @@
 import { getMenuItemFallbackImage, getMenuItemImage } from '../../../utils/menuItemImage';
 import { recordPick, readPref, usePopularItems, writePref } from '../../pos/popularity';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ImageIcon, LayoutList, PackageX, Search, Trash2, X } from 'lucide-react';
+import { ArrowLeft, ImageIcon, Keyboard, LayoutList, PackageX, Search, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import Badge from '../../../shared/ui/Badge';
 import { selectCartCount, selectQuantityOf, useCartStore } from '../../cart/store';
@@ -162,7 +162,7 @@ function CategoryRail({ categories, menu, activeCategory, onSelect }) {
  * the server store when the waiter screen reuses this panel). `allowStock` shows the Stock-mode button.
  * `actions` are extra navbar buttons: { id, label, Icon, tone, onClick, title?, hidden? }.
  */
-export default function CashierMenuPanel({ menu, categories, selectedTable, onBack, store = useCashierStore, allowStock = true, actions = [], slimNav = false, showBack = false }) {
+export default function CashierMenuPanel({ footer, menu, categories, selectedTable, onBack, store = useCashierStore, allowStock = true, actions = [], slimNav = false, showBack = false }) {
   const useStore = store;
   const mode = useStore((s) => s.mode);
   const activeCategory = useStore((s) => s.activeCategory);
@@ -187,7 +187,7 @@ export default function CashierMenuPanel({ menu, categories, selectedTable, onBa
     const [first, ...rest] = categories;
     return [first, { id: 'popular', name: 'Popular', count: popular.length }, ...rest];
   }, [categories, popular.length]);
-  const [softKeyboard, setSoftKeyboard] = useState(false); // on-screen keyboard only when the search box is tapped
+  const [softKeyboard, setSoftKeyboard] = useState(false); // app keyboard is device-independent
 
   const parsed = useMemo(() => parseSearch(searchQuery), [searchQuery]);
   const term = parsed.term.trim();
@@ -302,16 +302,32 @@ export default function CashierMenuPanel({ menu, categories, selectedTable, onBa
     }
   };
 
-  // Tapping the box opens the on-screen keyboard; until then a touch screen keeps it hidden (a physical keyboard still types).
-  const handleSearchPointerDown = (event) => {
-    if (softKeyboard) return;
-    event.preventDefault();
+  // The app keyboard is rendered in the page, so it works consistently on touch screens, desktops and kiosks.
+  const handleSearchPointerDown = () => {
     setSoftKeyboard(true);
-    requestAnimationFrame(() => {
-      inputRef.current?.blur();
-      inputRef.current?.focus();
-    });
+    inputRef.current?.focus({ preventScroll: true });
   };
+
+  const pressVirtualKey = (key) => {
+    const input = inputRef.current;
+    if (key === 'Enter') {
+      const target = (focusIdx >= 0 ? filtered[focusIdx] : null) ?? quickAddTarget(menu, term);
+      if (target && addPicked(target, parsed.qty)) setSearchQuery('');
+    } else if (key === 'Backspace') {
+      setSearchQuery(searchQuery.slice(0, -1));
+    } else if (key === 'Space') {
+      setSearchQuery(`${searchQuery} `);
+    } else {
+      setSearchQuery(`${searchQuery}${key}`);
+    }
+    requestAnimationFrame(() => input?.focus({ preventScroll: true }));
+  };
+
+  const keyboardRows = [
+    ['Q','W','E','R','T','Y','U','I','O','P'],
+    ['A','S','D','F','G','H','J','K','L'],
+    ['Space','Z','X','C','V','B','N','M','Backspace'],
+  ];
 
   // slimNav: the page's dock already has Back / Open Orders and the cart has Clear, so no button row here.
   const navButtons = slimNav ? [] : [
@@ -340,16 +356,15 @@ export default function CashierMenuPanel({ menu, categories, selectedTable, onBa
               type="text"
               autoComplete="off"
               spellCheck={false}
-              inputMode={softKeyboard ? 'search' : 'none'}
+              inputMode="none"
               placeholder="Search name or code…"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={handleSearchKeyDown}
               onPointerDown={handleSearchPointerDown}
-              onBlur={() => setSoftKeyboard(false)}
-              className="h-12 w-full rounded-lg border border-slate-200 bg-slate-50 pl-10 pr-24 text-base font-medium outline-none transition placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:ring-2 focus:ring-accent/30"
+              className="h-12 w-full rounded-lg border border-slate-200 bg-slate-50 pl-10 pr-28 text-base font-medium outline-none transition placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:ring-2 focus:ring-accent/30"
             />
-            <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1.5">
+            <div className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-1">
               {parsed.qty > 1 && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-slate-900">×{parsed.qty}</span>}
               {searchQuery && (
                 <button
@@ -359,11 +374,22 @@ export default function CashierMenuPanel({ menu, categories, selectedTable, onBa
                     setSearchQuery('');
                     focusSearch();
                   }}
-                  className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-slate-200 hover:text-slate-700"
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-slate-200 hover:text-slate-700"
                 >
                   <X size={16} />
                 </button>
               )}
+              <button
+                type="button"
+                aria-label={softKeyboard ? 'Hide on-screen keyboard' : 'Show on-screen keyboard'}
+                aria-pressed={softKeyboard}
+                title="On-screen keyboard"
+                onPointerDown={(event) => event.preventDefault()}
+                onClick={() => { setSoftKeyboard((shown) => !shown); inputRef.current?.focus({ preventScroll: true }); }}
+                className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border transition-colors ${softKeyboard ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 bg-white text-slate-700 shadow-sm hover:bg-slate-100'}`}
+              >
+                <Keyboard size={21} />
+              </button>
             </div>
           </div>
 
@@ -422,6 +448,27 @@ export default function CashierMenuPanel({ menu, categories, selectedTable, onBa
               <div className="pointer-events-none absolute inset-x-0 top-1/2 text-center font-semibold text-slate-400">No items found</div>
             )}
           </div>
+          {footer}
+          {softKeyboard && (
+            <div className="z-20 shrink-0 border-t border-slate-300 bg-slate-200 p-2 shadow-[0_-8px_24px_rgba(15,23,42,0.12)] sm:p-3" role="group" aria-label="On-screen search keyboard">
+              <div className="mx-auto flex w-full max-w-4xl flex-col gap-1.5 sm:gap-2">
+                {keyboardRows.map((row, rowIndex) => (
+                  <div key={rowIndex} className="flex justify-center gap-1 sm:gap-1.5">
+                    {row.map((key) => {
+                      const wide = key === 'Space' || key === 'Backspace';
+                      return <button key={key} type="button" onPointerDown={(event) => event.preventDefault()} onClick={() => pressVirtualKey(key)} className={`h-10 min-w-0 flex-1 rounded-md border border-slate-500/50 bg-slate-800 text-sm font-bold text-white shadow-[0_2px_0_rgba(15,23,42,0.35)] transition active:translate-y-0.5 active:shadow-none sm:h-12 sm:text-base ${wide ? 'max-w-[24%] bg-slate-700 text-xs sm:text-sm' : 'max-w-[10%]'}`}>
+                        {key === 'Space' ? 'SPACE' : key === 'Backspace' ? '⌫' : key}
+                      </button>;
+                    })}
+                  </div>
+                ))}
+                <div className="flex justify-center gap-1.5">
+                  <button type="button" onPointerDown={(event) => event.preventDefault()} onClick={() => setSearchQuery('')} className="h-9 rounded-md border border-slate-500/50 bg-slate-700 px-5 text-xs font-bold text-white sm:h-10">CLEAR</button>
+                  <button type="button" onPointerDown={(event) => event.preventDefault()} onClick={() => pressVirtualKey('Enter')} className="h-9 rounded-md bg-accent px-8 text-xs font-extrabold text-slate-950 shadow-[0_2px_0_rgba(15,23,42,0.25)] sm:h-10">SEARCH / ENTER ↵</button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

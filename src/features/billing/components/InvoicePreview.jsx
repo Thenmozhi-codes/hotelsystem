@@ -1,5 +1,6 @@
 import { format } from 'date-fns';
-import { Printer, X } from 'lucide-react';
+import { Printer } from 'lucide-react';
+import FullPage from '../../../shared/ui/FullPage';
 import { useSettings } from '../../settings/hooks';
 
 const money = (v) => (Number(v) || 0).toFixed(2);
@@ -64,7 +65,7 @@ export function ReceiptPaper({ shop, meta, items, totals, gst, paymentMode, foot
   );
 }
 
-/** "How will the bill look?" dialog, opened from the billing screen before the invoice is generated. */
+/** "How will the bill look?" page, opened from the billing screen before the invoice is generated. */
 export default function InvoicePreview({ order, table, totals, invoiceType, paymentMode, onClose }) {
   const settingsQ = useSettings();
   const s = settingsQ.data ?? {};
@@ -80,35 +81,32 @@ export default function InvoicePreview({ order, table, totals, invoiceType, paym
     .map((i) => ({ name: i.item_name, qty: i.quantity, amount: i.total_price }));
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div className="flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-3xl bg-slate-100 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-5 py-3">
-          <div>
-            <h2 className="text-lg font-extrabold text-slate-900">Invoice preview</h2>
-            <p className="text-xs text-slate-500">Sample only. The real bill number is given when you generate it.</p>
-          </div>
-          <button onClick={onClose} aria-label="Close" className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"><X size={22} /></button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto p-5">
-          <ReceiptPaper
-            shop={shop}
-            gst={invoiceType === 'gst'}
-            meta={{ invoiceNo: 'INV-XXXX', date: new Date(), tableNo: table?.table_no, server: order.waiter_name }}
-            items={items}
-            totals={totals}
-            paymentMode={paymentMode}
-            footer={s.invoice_footer}
-          />
-        </div>
-
-        <div className="flex shrink-0 gap-3 border-t border-slate-200 bg-white p-4">
-          <button onClick={onClose} className="h-12 flex-1 cursor-pointer rounded-xl border border-slate-200 font-bold text-slate-700 hover:bg-slate-50">Close</button>
-          <button onClick={() => window.print()} className="flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary font-bold text-white hover:bg-primary-hover">
-            <Printer size={18} /> Test print
+    <FullPage
+      title="Invoice preview"
+      description="Sample only. The real bill number is given when you generate it."
+      size="sm"
+      card={false}
+      onClose={onClose}
+      footer={(
+        <div className="grid grid-cols-2 gap-3">
+          <button type="button" onClick={onClose} className="flex h-[var(--tap-lg)] cursor-pointer items-center justify-center rounded-2xl border border-slate-300 bg-white text-lg font-semibold text-slate-800 active:bg-slate-100">Close</button>
+          <button type="button" onClick={() => window.print()} className="flex h-[var(--tap-lg)] cursor-pointer items-center justify-center gap-2 rounded-2xl bg-accent text-lg font-semibold text-slate-900 active:brightness-95">
+            <Printer size={20} /> Test print
           </button>
         </div>
+      )}
+    >
+      <div className="rounded-2xl bg-slate-100 p-5">
+        <ReceiptPaper
+          shop={shop}
+          gst={invoiceType === 'gst'}
+          meta={{ invoiceNo: 'INV-XXXX', date: new Date(), tableNo: table?.table_no, server: order.waiter_name }}
+          items={items}
+          totals={totals}
+          paymentMode={paymentMode}
+          footer={s.invoice_footer}
+        />
       </div>
-    </div>
+    </FullPage>
   );
 }

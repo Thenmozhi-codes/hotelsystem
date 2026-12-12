@@ -44,10 +44,17 @@ export function useBillingForm(order) {
 export function useCompleteBilling() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ orderId, invoiceType, discountType, discountValue, paymentMode }) => {
+    mutationFn: async ({ orderId, invoiceType, discountType, discountValue, paymentMode, payments }) => {
       const invoice = await generateInvoice({ orderId, invoiceType, discountType, discountValue });
       if (!invoice) return { closedWithoutInvoice: true }; // every item was cancelled
-      await recordPayment({ invoiceId: invoice.id, paymentMode, amount: parseFloat(invoice.grand_total) });
+      // Split payment sends two parts; the last one takes the rest of the SERVER total.
+      let left = parseFloat(invoice.grand_total);
+      for (const part of payments ?? [{ mode: paymentMode }]) {
+        const amount = Math.round(Math.min(part.amount ?? left, left) * 100) / 100;
+        if (amount <= 0) continue;
+        await recordPayment({ invoiceId: invoice.id, paymentMode: part.mode, amount });
+        left -= amount;
+      }
       return { closedWithoutInvoice: false };
     },
     onSuccess: ({ closedWithoutInvoice }) =>

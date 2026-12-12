@@ -17,5 +17,5 @@ export const mergeOrders = async (orderId, sourceOrderId) =>
   (await api.post(`/orders/${orderId}/merge`, { source_order_id: sourceOrderId })).data.data;
 
 /** Moves the chosen items onto a new order for the same table (or takeaway) so they can be billed and paid separately. */
-export const splitOrder = async (orderId, orderItemIds) =>
-  (await api.post(`/orders/${orderId}/split`, { order_item_ids: orderItemIds })).data.data;
+export const splitOrder = async (orderId, items) =>
+  (await api.post(`/orders/${orderId}/split`, { items })).data.data; // items: [{ order_item_id, quantity }]

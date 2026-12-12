@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
 import { LogOut, Wifi, WifiOff, BellRing, ChefHat, Computer, X, CheckCircle2 } from 'lucide-react';
@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { formatDistanceToNow } from 'date-fns';
 import bellAudio from '../assets/audio/bell.wav';
 import KioskClock from '../shared/ui/KioskClock';
+import FullPage from '../shared/ui/FullPage';
 import { useServerStore } from '../features/server/store';
 import { useKitchenStore } from '../features/kitchen/store';
 import ServerDock from '../features/server/components/ServerDock';
@@ -18,11 +19,12 @@ export default function POSLayout({ roleType }) {
   const { socket, isConnected } = useSocket();
   const [notifications, setNotifications] = useState([]);
   const [showDropdown, setShowDropdown] = useState(false);
-  const dropdownRef = useRef(null);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const userMenuRef = useRef(null);
-  const isServer = roleType === 'server';
+  // The cashier gets the waiter's screens (same header, dock and colours); the extras are added by ServerPage / ServerDock.
+  const isServer = roleType === 'server' || roleType === 'cashier';
   const serverView = useServerStore((st) => st.view);
+  const { pathname } = useLocation();
 
   // Maroon colour theme for the server POS only (see index.css).
   useEffect(() => {
@@ -31,12 +33,9 @@ export default function POSLayout({ roleType }) {
     return () => { delete document.body.dataset.theme; };
   }, [isServer]);
 
-  // Handle click outside to close dropdown
+  // Handle click outside to close the user menu (notifications are a full page now, so they need no click-outside)
   useEffect(() => {
     function handleClickOutside(event) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setShowDropdown(false);
-      }
       if (userMenuRef.current && !userMenuRef.current.contains(event.target)) {
         setShowUserMenu(false);
       }
@@ -129,7 +128,7 @@ export default function POSLayout({ roleType }) {
             <span className="h-11 w-1 shrink-0 rounded-full bg-orange-600" />
             <div className="min-w-0">
             <h1 className="truncate text-2xl font-extrabold leading-tight text-slate-900 sm:text-[28px]">
-              {serverView === 'tables' ? 'Table Management' : serverView === 'orders' ? 'Open Orders' : 'Take Order'}
+              {pathname === '/cashier/history' ? 'History' : serverView === 'tables' ? 'Table Management' : serverView === 'orders' ? 'Open Orders' : serverView === 'billing' ? 'Payment' : 'Take Order'}
             </h1>
             </div>
           </div>
@@ -156,97 +155,23 @@ export default function POSLayout({ roleType }) {
 
         <div className="flex items-center gap-3 sm:gap-4">
           {(isServer || roleType === 'kitchen') && <KioskClock compact={!isServer} />}
-          {/* Notification Center */}
-          <div className="relative" ref={dropdownRef}>
-            <button 
-              onClick={() => {
-                setShowDropdown(!showDropdown);
-                if (!showDropdown) markAllRead();
-              }}
-              aria-label="Notifications"
-              className={`relative flex h-[var(--tap)] w-[var(--tap)] items-center justify-center transition-colors rounded-full ${isServer ? (showDropdown ? 'bg-orange-100 text-orange-600' : 'border border-slate-200 bg-white text-slate-600 shadow-sm active:text-orange-600') : showDropdown ? 'bg-white/30 text-white' : 'text-white/80 bg-white/10 active:text-white active:bg-white/20'}`}
-            >
-              <BellRing size={22} />
-              {unreadCount > 0 && (
-                <span className={`absolute -top-0.5 -right-0.5 min-w-5 h-5 px-1 bg-danger text-white text-xs font-bold rounded-full border-2 flex items-center justify-center ${isServer ? 'border-white' : 'border-slate-900'}`}>
-                  {unreadCount > 9 ? '9+' : unreadCount}
-                </span>
-              )}
-            </button>
-
-            {/* Dropdown Panel */}
-            {showDropdown && (
-              <div
-                className="
-    fixed left-3 right-3 top-[4.25rem]
-    sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96
-    bg-white rounded-2xl shadow-2xl border border-slate-200
-    overflow-hidden z-50 flex flex-col max-h-[80vh]
-  "
-              >
-                <div className="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center shrink-0">
-                  <h3 className="text-lg font-bold text-slate-800">Notifications</h3>
-
-                  {notifications.length > 0 && (
-                    <button
-                      onClick={clearAll}
-                      className="h-[var(--tap)] rounded-xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-700 active:bg-slate-100 transition-colors"
-                    >
-                      Clear all
-                    </button>
-                  )}
-                </div>
-
-                <div className="touch-scroll flex-1">
-                  {notifications.length === 0 ? (
-                    <div className="p-8 text-center text-slate-400 flex flex-col items-center">
-                      <BellRing size={32} className="mb-2 opacity-20" />
-                      <p className="text-base">No new notifications</p>
-                    </div>
-                  ) : (
-                    <div className="divide-y divide-slate-100">
-                      {notifications.map(notif => (
-                        <div
-                          key={notif.id}
-                          className={`p-4 transition-colors ${notif.unread
-                            ? 'bg-primary/5'
-                            : 'bg-white hover:bg-slate-50'
-                            }`}
-                        >
-                          <div className="flex justify-between items-start mb-1">
-                            <h4 className="text-base font-bold text-slate-800">
-                              {notif.title}
-                            </h4>
-
-                            <span className="text-sm text-slate-400 shrink-0 ml-2">
-                              {formatDistanceToNow(notif.time, { addSuffix: true })}
-                            </span>
-                          </div>
-
-                          <p className="text-sm font-semibold text-slate-600 mb-2">
-                            {notif.desc}
-                          </p>
-
-                          {notif.items && notif.items.length > 0 && (
-                            <div className="bg-slate-100 rounded p-2 space-y-1">
-                              {notif.items.map((item, idx) => (
-                                <div key={idx} className="flex justify-between text-sm">
-                                  <span className="text-slate-700 truncate pr-2">
-                                    {item.quantity || item.qty}x{' '}
-                                    {item.item_name || item.name}
-                                  </span>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
+          {/* Notification Center: the bell opens a full page (see below) */}
+          <button
+            type="button"
+            onClick={() => {
+              setShowDropdown(true);
+              markAllRead();
+            }}
+            aria-label="Notifications"
+            className={`relative flex h-[var(--tap)] w-[var(--tap)] items-center justify-center transition-colors rounded-full ${isServer ? 'border border-slate-200 bg-white text-slate-600 shadow-sm active:text-orange-600' : 'text-white/80 bg-white/10 active:text-white active:bg-white/20'}`}
+          >
+            <BellRing size={22} />
+            {unreadCount > 0 && (
+              <span className={`absolute -top-0.5 -right-0.5 min-w-5 h-5 px-1 bg-danger text-white text-xs font-bold rounded-full border-2 flex items-center justify-center ${isServer ? 'border-white' : 'border-slate-900'}`}>
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
             )}
-          </div>
+          </button>
 
           {isServer ? (
             <div className="flex items-center gap-3 py-1 pl-1 pr-2">
@@ -288,6 +213,64 @@ export default function POSLayout({ roleType }) {
       </main>
 
       {isServer && <ServerDock />}
+
+      {showDropdown && (
+        <FullPage
+          title="Notifications"
+          description={notifications.length ? `${notifications.length} so far` : undefined}
+          icon={<BellRing size={24} />}
+          size="md"
+          card={false}
+          onClose={() => setShowDropdown(false)}
+          actions={notifications.length > 0 && (
+            <button
+              type="button"
+              onClick={clearAll}
+              className="h-[var(--tap)] cursor-pointer rounded-xl border border-slate-300 bg-white px-5 text-base font-semibold text-slate-700 transition-colors active:bg-slate-100"
+            >
+              Clear all
+            </button>
+          )}
+        >
+          {notifications.length === 0 ? (
+            <div className="flex min-h-[50dvh] flex-col items-center justify-center text-center text-slate-400">
+              <BellRing size={56} className="mb-3 opacity-30" />
+              <p className="text-xl">No new notifications</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {notifications.map(notif => (
+                <div
+                  key={notif.id}
+                  className={`rounded-2xl border p-4 ${notif.unread ? 'border-primary/30 bg-primary/5' : 'border-slate-200 bg-white'}`}
+                >
+                  <div className="mb-1 flex items-start justify-between">
+                    <h4 className="text-lg font-bold text-slate-800">{notif.title}</h4>
+                    <span className="ml-2 shrink-0 text-sm text-slate-400">
+                      {formatDistanceToNow(notif.time, { addSuffix: true })}
+                    </span>
+                  </div>
+
+                  <p className="mb-2 text-base font-semibold text-slate-600">{notif.desc}</p>
+
+                  {notif.items && notif.items.length > 0 && (
+                    <div className="space-y-1 rounded-lg bg-slate-100 p-3">
+                      {notif.items.map((item, idx) => (
+                        <div key={idx} className="flex justify-between text-base">
+                          <span className="truncate pr-2 text-slate-700">
+                            {item.quantity || item.qty}x{' '}
+                            {item.item_name || item.name}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </FullPage>
+      )}
     </div>
   );
 }

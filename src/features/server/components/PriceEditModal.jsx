@@ -1,6 +1,9 @@
 import { DollarSign } from 'lucide-react';
+import FullPage from '../../../shared/ui/FullPage';
 import { useUpdateItemPrice } from '../../orders/hooks';
 import { useServerStore } from '../store';
+
+const BTN = 'flex h-[var(--tap-lg)] w-full cursor-pointer items-center justify-center rounded-2xl text-lg font-semibold transition-[filter,transform] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60';
 
 export default function PriceEditModal({ orderId }) {
   const editingPrice = useServerStore((s) => s.editingPrice);
@@ -11,45 +14,42 @@ export default function PriceEditModal({ orderId }) {
 
   if (!editingPrice) return null;
 
-  const confirm = () => {
+  const confirm = (e) => {
+    e?.preventDefault();
     if (!priceInput || !orderId) return;
     update.mutate({ itemId: editingPrice.itemId, newPrice: parseFloat(priceInput) }, { onSuccess: cancel });
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-      <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl p-6">
-        <div className="flex items-center gap-3 mb-5">
-          <div className="p-2 bg-amber-100 rounded-xl">
-            <DollarSign size={24} className="text-amber-600" />
-          </div>
-          <div>
-            <h3 className="font-bold text-slate-800">Override Price</h3>
-            <p className="text-xs text-slate-500">Current: ₹{editingPrice.currentPrice.toFixed(2)}</p>
-          </div>
+    <FullPage
+      title="Override price"
+      description={`Current: ₹${editingPrice.currentPrice.toFixed(2)}`}
+      icon={<DollarSign size={24} />}
+      size="sm"
+      onClose={cancel}
+      autoFocus
+      footer={(
+        <div className="grid grid-cols-2 gap-3">
+          <button type="button" onClick={cancel} className={`${BTN} border border-slate-300 bg-white text-slate-800 active:bg-slate-100`}>Cancel</button>
+          <button type="submit" form="price-edit-form" disabled={update.isPending || !priceInput} className={`${BTN} bg-accent text-slate-900`}>
+            {update.isPending ? 'Saving…' : 'Confirm'}
+          </button>
         </div>
+      )}
+    >
+      <form id="price-edit-form" onSubmit={confirm} className="p-5">
+        <label htmlFor="price-edit-input" className="mb-2 block text-base font-medium text-slate-700">New price (₹)</label>
         <input
+          id="price-edit-input"
           type="number"
+          inputMode="decimal"
           min="0"
           step="0.01"
           value={priceInput}
           onChange={(e) => setPriceInput(e.target.value)}
-          className="w-full border border-slate-300 rounded-xl px-4 py-3 text-xl font-bold mb-4 focus:outline-none focus:border-primary"
-          autoFocus
+          className="h-16 w-full rounded-2xl border-2 border-slate-300 px-4 text-3xl font-bold tabular-nums outline-none focus:border-primary"
         />
-        <div className="flex gap-3">
-          <button onClick={cancel} className="flex-1 py-3 border border-slate-300 rounded-xl font-medium text-slate-600 hover:bg-slate-50 transition-colors">
-            Cancel
-          </button>
-          <button
-            onClick={confirm}
-            disabled={update.isPending}
-            className="flex-1 py-3 bg-primary text-white rounded-xl font-bold hover:bg-primary-hover disabled:opacity-60 transition-colors"
-          >
-            Confirm
-          </button>
-        </div>
-      </div>
-    </div>
+      </form>
+    </FullPage>
   );
 }

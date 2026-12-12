@@ -1,28 +1,38 @@
 import { CheckCircle2 } from 'lucide-react';
+import FullPage from '../../../shared/ui/FullPage';
 
 /** Shown after the payment went through: how much change to hand back, then back to the tables. */
 export default function PaidScreen({ total, received, title, onDone }) {
   const change = Math.max(0, received - total);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" role="dialog" aria-modal="true" aria-label="Paid">
-      <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
-        <p className="mb-3 flex items-center gap-2 text-lg font-semibold text-slate-900">
-          <CheckCircle2 className="animate-scale-in text-success" /> Paid · {title}
-        </p>
+    <FullPage
+      title={`Paid · ${title}`}
+      icon={<CheckCircle2 size={24} />}
+      size="sm"
+      card={false}
+      backLabel="Tables"
+      onClose={onDone}
+      footer={(
+        <button type="button" onClick={onDone} className="flex h-[var(--tap-lg)] w-full cursor-pointer items-center justify-center rounded-2xl bg-accent text-xl font-semibold text-slate-900 transition-[filter,transform] hover:brightness-95 active:scale-[0.98]">
+          Back to tables
+        </button>
+      )}
+    >
+      <div className="flex min-h-[55dvh] flex-col items-center justify-center gap-6 py-8">
+        <CheckCircle2 size={72} className="animate-scale-in text-success" aria-hidden="true" />
         {change > 0 ? (
-          <div className="rounded-xl bg-success/10 p-5 text-center">
-            <p className="text-sm font-semibold text-success">Give change</p>
-            <p className="text-[40px] font-semibold leading-tight tabular-nums text-slate-900">₹{change}</p>
-            <p className="mt-1 text-sm tabular-nums text-slate-600">Received ₹{received} for ₹{total}</p>
+          <div className="w-full rounded-2xl bg-success/10 p-8 text-center">
+            <p className="text-base font-semibold text-success">Give change</p>
+            <p className="text-6xl font-semibold leading-tight tabular-nums text-slate-900">₹{change}</p>
+            <p className="mt-2 text-base tabular-nums text-slate-600">Received ₹{received} for ₹{total}</p>
           </div>
         ) : (
-          <div className="rounded-xl bg-slate-50 p-5 text-center">
-            <p className="text-2xl font-semibold text-slate-900">No change</p>
-            <p className="text-sm tabular-nums text-slate-600">₹{total} received</p>
+          <div className="w-full rounded-2xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">
+            <p className="text-3xl font-semibold text-slate-900">No change</p>
+            <p className="mt-1 text-base tabular-nums text-slate-600">₹{total} received</p>
           </div>
         )}
-        <button type="button" onClick={onDone} className="mt-4 h-14 w-full cursor-pointer rounded-lg bg-accent text-lg font-semibold text-slate-900 transition-[filter,transform] hover:brightness-95 active:scale-[0.98]">Back to tables</button>
       </div>
-    </div>
+    </FullPage>
   );
 }

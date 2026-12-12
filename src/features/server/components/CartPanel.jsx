@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Package, Send, ShoppingBag, Trash2 } from 'lucide-react';
+import { Banknote, Package, Send, ShoppingBag, Trash2 } from 'lucide-react';
 import { selectCartCount, selectCartTotal, useCartStore } from '../../cart/store';
 import { useServerStore } from '../store';
 import AnimatedPrice from './AnimatedPrice';
@@ -60,7 +60,7 @@ function KitchenRow({ item }) {
  * The waiter's order, kiosk style: a fixed-width column beside the menu. One row per item; the list
  * scrolls (no pages). Kitchen items come first, the new items last.
  */
-export default function CartPanel({ existingOrder, selectedTable, canPlace, isPlacing, onPlace }) {
+export default function CartPanel({ existingOrder, selectedTable, canPlace, isPlacing, onPlace, canPay = false, onPay }) {
   const mode = useServerStore((s) => s.mode);
   const items = useCartStore((s) => s.items);
   const count = useCartStore(selectCartCount);
@@ -147,6 +147,17 @@ export default function CartPanel({ existingOrder, selectedTable, canPlace, isPl
             )}
           </button>
         </div>
+        {/* Cashier only: straight to payment. New items in the cart are sent to the kitchen first, then the bill opens. */}
+        {canPay && (
+          <button
+            type="button"
+            disabled={!canPlace || isPlacing || (count === 0 && !(existingOrder?.items ?? []).some((i) => i.status !== 'cancelled'))}
+            onClick={onPay}
+            className="flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-slate-900 bg-white text-base font-bold text-slate-900 transition active:scale-[0.98] active:bg-slate-100 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-300 disabled:active:scale-100"
+          >
+            <Banknote size={22} /> Payment
+          </button>
+        )}
       </div>
     </aside>
   );

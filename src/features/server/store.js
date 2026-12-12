@@ -2,11 +2,12 @@ import { create } from 'zustand';
 import { useCartStore } from '../cart/store';
 
 const initial = {
-  view: 'tables', // 'tables' | 'order'
+  view: 'tables', // 'tables' | 'order' | 'orders' | 'billing' (billing = the cashier's payment screen)
   mode: 'dinein', // 'dinein' | 'takeaway'
   tableView: 'grid', // 'grid' | 'list'
   selectedTableId: null,
   activeOrderId: null, // existing order we are appending to (null = new order)
+  billingOrderId: null, // order being paid while view === 'billing'
   activeCategory: 'all',
   searchQuery: '',
   isCartOpen: false,
@@ -40,6 +41,22 @@ export const useServerStore = create((set) => ({
     set({ view: 'order', selectedTableId: null, activeOrderId: orderId ?? null, ordersOpen: false });
   },
 
+  /** Cashier: go straight to the payment screen of an order. The cart is cleared (new items were already sent). */
+  openBilling: (orderId) => {
+    useCartStore.getState().clear();
+    set({
+      view: 'billing',
+      billingOrderId: orderId,
+      activeOrderId: null,
+      ordersOpen: false,
+      paletteOpen: false,
+      isCartOpen: false,
+      editingPrice: null,
+      priceInput: '',
+      confirmDeleteId: null,
+    });
+  },
+
   /** Open the active-orders screen from the dock or the F4 shortcut. */
   openOrders: () => {
     useCartStore.getState().clear();
@@ -47,6 +64,7 @@ export const useServerStore = create((set) => ({
       view: 'orders',
       selectedTableId: null,
       activeOrderId: null,
+      billingOrderId: null,
       isCartOpen: false,
       paletteOpen: false,
       ordersOpen: false,
@@ -63,6 +81,7 @@ export const useServerStore = create((set) => ({
       ordersOpen: false,
       selectedTableId: null,
       activeOrderId: null,
+      billingOrderId: null,
       isCartOpen: false,
       paletteOpen: false,
       editingPrice: null,

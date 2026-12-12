@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ChefHat, Package, Volume2, VolumeX } from 'lucide-react';
+import { useFluidRoot } from '../../shared/hooks/useFluidRoot';
 import { useNow } from '../../shared/hooks/useNow';
 import KotColumn from './components/KotColumn';
 import StockModal from './components/StockModal';
@@ -17,6 +18,7 @@ const STAGES = [
 ];
 
 export default function KitchenPage() {
+  useFluidRoot();
   const { data: kots = [], isPending, isError, refetch } = useActiveKots();
   const openStockModal = useKitchenStore((s) => s.openStockModal);
   const soundOn = useKitchenStore((s) => s.soundOn);

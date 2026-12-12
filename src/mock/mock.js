@@ -44,7 +44,7 @@ const purchases = [
   total: lines.reduce((t, [, qty, rate]) => t + qty * rate, 0),
 }));
 const purchaseReturns = [{ id: 300, return_no: 'PR-501', supplier_id: 1, supplier_name: suppliers[0].name, item_id: 3, item_name: 'Onion', qty: 3, rate: 28, amount: 84, return_date: dayAgo(2), reason: 'Spoiled stock' }];
-const addons = [['Extra cheese', 30], ['Extra gravy', 20], ['Raita', 25], ['Fried egg', 15]].map(([name, price], i) => ({ id: i + 1, name, price, category_id: '', is_active: 1 }));
+const addons = [['Extra cheese', 30], ['Extra gravy', 20], ['Raita', 25], ['Fried egg', 15], ['Sambar', 0], ['Chutney', 0]].map(([name, price], i) => ({ id: i + 1, name, price, category_id: '', is_active: 1 }));
 const settings = { restaurant_name: 'Demo Restaurant', restaurant_gstin: '33ABCDE1234F1Z5', restaurant_address: 'Chennai', restaurant_phone: '9000000000', currency_symbol: '₹', invoice_footer: 'Thank you!' };
 
 const find = (list, x) => list.find((r) => r.id === Number(x));
@@ -52,6 +52,11 @@ const open = () => orders.filter((o) => ['active', 'billing'].includes(o.status)
 
 function addItems(order, items = []) {
   items.forEach((it) => {
+    if (it.addon_id) {
+      const a = find(addons, it.addon_id);
+      order.items.push({ id: id(), order_id: order.id, menu_item_id: null, addon_id: a.id, item_name: it.item_name, quantity: it.quantity, unit_price: a.price, total_price: a.price * it.quantity, gst_percentage: 5, special_instructions: null, status: 'ordered', kot_id: null });
+      return;
+    }
     const m = find(menu, it.menu_item_id);
     const rate = Number((order.order_type === 'takeaway' ? m.takeaway_price : m.dine_in_price) ?? m.price);
     order.items.push({ id: id(), order_id: order.id, menu_item_id: m.id, category_id: m.category_id, item_name: m.item_name, quantity: it.quantity, unit_price: rate, total_price: rate * it.quantity, gst_percentage: 5, special_instructions: it.special_instructions || null, status: 'ordered', kot_id: null });
@@ -148,10 +153,16 @@ export function handle(method, url, body, params) {
       return o;
     }
     if (method === 'post' && b === 'split') {
-      const moved = o.items.filter((i) => body.order_item_ids.includes(i.id));
+      const moved = [];
+      body.items.forEach(({ order_item_id, quantity }) => {
+        const line = find(o.items, order_item_id);
+        if (quantity >= line.quantity) { moved.push(line); o.items = o.items.filter((i) => i !== line); return; }
+        line.quantity -= quantity;
+        line.total_price = line.unit_price * line.quantity;
+        moved.push({ ...line, id: id(), quantity, total_price: line.unit_price * quantity });
+      });
       const n = { ...o, id: id(), order_number: `ORD-${seq}`, status: 'active', created_at: now(), items: moved, kots: [], invoice: null, invoice_id: null };
       moved.forEach((i) => { i.order_id = n.id; });
-      o.items = o.items.filter((i) => !body.order_item_ids.includes(i.id));
       total(o); total(n);
       orders.push(n);
       return n;
@@ -202,7 +213,9 @@ export function handle(method, url, body, params) {
         inv.payment_status = 'paid';
         const o = find(orders, inv.order_id); o.status = 'completed';
         const t = find(tables, o.table_id);
-        if (t && !open().some((x) => x.table_id === t.id)) Object.assign(t, { status: 'available', current_order_id: null, active_sessions: 0 });
+        const rest = t && open().find((x) => x.table_id === t.id);
+        if (rest) t.current_order_id = rest.id; // a split bill is still unpaid
+        else if (t) Object.assign(t, { status: 'available', current_order_id: null, active_sessions: 0 });
       } else inv.payment_status = 'partial';
       return inv;
     }

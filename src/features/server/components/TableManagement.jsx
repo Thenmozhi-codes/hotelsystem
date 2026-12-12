@@ -9,7 +9,7 @@ import { useServerStore } from '../store';
  * The server's table screen. Dine-In / Takeaway switching lives only in the bottom dock (Tables / Takeaway),
  * so there is no second toggle up here. TableGrid shows zones, status chips + search and the table cards.
  */
-export default function TableManagement({ tables, userId, onSelect, takeawayOrders, onNewTakeaway, onOpenTakeaway }) {
+export default function TableManagement({ tables, userId, onSelect, takeawayOrders, onNewTakeaway, onOpenTakeaway, onPayTakeaway }) {
   const mode = useServerStore((s) => s.mode);
   const orders = useActiveOrders().data ?? [];
 
@@ -26,7 +26,7 @@ export default function TableManagement({ tables, userId, onSelect, takeawayOrde
       {mode === 'dinein' ? (
         <TableGrid rows={rows} userId={userId} onSelect={onSelect} />
       ) : (
-        <TakeawayList orders={takeawayOrders} onNew={onNewTakeaway} onOpen={onOpenTakeaway} />
+        <TakeawayList orders={takeawayOrders} onNew={onNewTakeaway} onOpen={onOpenTakeaway} onPay={onPayTakeaway} />
       )}
     </div>
   );

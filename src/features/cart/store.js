@@ -30,6 +30,18 @@ export const useCartStore = create((set) => ({
       };
     }),
 
+  /** Extras are their own cart lines: [{ addon_id, item_name, price, quantity }]. */
+  addAddons: (addons) =>
+    set((state) => {
+      const items = [...state.items];
+      addons.forEach((a) => {
+        const at = items.findIndex((i) => i.addon_id === a.addon_id && i.item_name === a.item_name);
+        if (at > -1) items[at] = { ...items[at], quantity: items[at].quantity + a.quantity };
+        else items.push({ ...a, menu_item_id: null, special_instructions: '', line_id: `addon-${a.addon_id}-${Date.now()}-${Math.random()}` });
+      });
+      return { items };
+    }),
+
   changeQuantity: (lineId, delta) =>
     set((state) => ({
       items: state.items

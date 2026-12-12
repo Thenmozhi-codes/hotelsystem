@@ -3,13 +3,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useCartStore } from '../cart/store';
 import { qk } from '../../shared/lib/queryKeys';
+import { confirmAction } from '../../shared/ui/touch/confirm';
 import { useServerStore } from './store';
 
 /** True when it is fine to leave the order screen (empty cart, or the waiter agrees to drop it). */
-const canLeaveOrder = () => {
+const canLeaveOrder = async () => {
   const view = useServerStore.getState().view;
   const items = useCartStore.getState().items;
-  return view !== 'order' || items.length === 0 || window.confirm('Discard the items in the cart?');
+  return view !== 'order' || items.length === 0 || confirmAction({ title: 'Discard the items in the cart?', message: 'They have not been sent to the kitchen.', confirmLabel: 'Discard' });
 };
 
 /** Every navigation action of the server POS, shared by the header, the dock and the F-keys. */
@@ -18,8 +19,8 @@ export function useServerActions() {
 
   return useMemo(() => {
     const st = () => useServerStore.getState();
-    const toTables = (nextMode) => {
-      if (!canLeaveOrder()) return;
+    const toTables = async (nextMode) => {
+      if (!(await canLeaveOrder())) return;
       st().backToTables();
       st().setMode(nextMode);
       queryClient.invalidateQueries({ queryKey: qk.tables.all });
@@ -28,14 +29,14 @@ export function useServerActions() {
       home: () => toTables('dinein'),
       tables: () => toTables('dinein'),
       takeaway: () => toTables('takeaway'),
-      newTakeaway: () => {
-        if (!canLeaveOrder()) return;
+      newTakeaway: async () => {
+        if (!(await canLeaveOrder())) return;
         st().setMode('takeaway');
         st().openTakeaway();
       },
-      back: () => canLeaveOrder() && st().backToTables(),
+      back: async () => { if (await canLeaveOrder()) st().backToTables(); },
       search: () => st().view === 'order' && st().setPaletteOpen(true),
-      orders: () => { if (canLeaveOrder()) st().openOrders(); },
+      orders: async () => { if (await canLeaveOrder()) st().openOrders(); },
       refresh: () => { queryClient.invalidateQueries(); toast.success('Refreshed'); },
       fullscreen: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()),
     };

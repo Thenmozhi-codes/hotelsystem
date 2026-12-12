@@ -95,7 +95,7 @@ export function useMergeOrders(orderId) {
 export function useSplitOrder(orderId) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (orderItemIds) => splitOrder(orderId, orderItemIds),
+    mutationFn: (items) => splitOrder(orderId, items),
     onSuccess: () => toast.success('Bill split'),
     onError: (err) => toast.error(apiErrorMessage(err, 'Error splitting bill')),
     onSettled: () => {

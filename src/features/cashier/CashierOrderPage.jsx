@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Command, ReceiptText } from 'lucide-react';
+import { Combine, Command, ReceiptText, Split } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../../contexts/AuthContext';
 import { qk } from '../../shared/lib/queryKeys';
 import { useStockoutToast } from '../../shared/realtime/useStockoutToast';
 import Spinner from '../../shared/ui/Spinner';
 import BillingScreen from '../billing/BillingScreen';
+import MergeOrdersModal from '../billing/components/MergeOrdersModal';
+import SplitBillModal from '../billing/components/SplitBillModal';
 import { isLockedByOther } from '../billing/utils';
 import { useCartStore } from '../cart/store';
 import { useHotkeys } from '../pos/hooks';
@@ -41,6 +43,7 @@ export default function CashierOrderPage() {
   const orderQ = useOrder(activeOrderId);
   const placeOrder = usePlaceOrder();
   const fitRef = useFitViewport(); // keeps the order screen inside the browser window
+  const [dialog, setDialog] = useState(null); // 'merge' | 'split'
   const placing = useRef(false); // isPending lags a tick behind; guard fast double taps synchronously
 
   const lockTable = useTableLock(selectedTableId);
@@ -136,6 +139,10 @@ export default function CashierOrderPage() {
   }
 
   if (view === 'order') {
+    const order = activeOrderId ? orderQ.data : null;
+    const canMerge = !!order?.table_id && order.order_type !== 'takeaway';
+    const canSplit = (order?.items ?? []).filter((i) => i.status !== 'cancelled').length > 1;
+    const action = 'flex h-14 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white text-base font-semibold text-slate-900 shadow-sm transition hover:border-slate-900 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40';
     // Kiosk order screen: one fixed screen, no page scroll. useFitViewport pins it to the visible area.
     return (
       <div ref={fitRef} className="flex h-full overflow-hidden">
@@ -145,6 +152,12 @@ export default function CashierOrderPage() {
           selectedTable={selectedTable}
           onBack={handleBack}
           allowStock
+          footer={
+            <div className="flex shrink-0 gap-2 border-t border-slate-200 bg-white p-2">
+              <button type="button" disabled={!canMerge} onClick={() => setDialog('merge')} className={action}><Combine size={20} /> Merge table</button>
+              <button type="button" disabled={!canSplit} onClick={() => setDialog('split')} className={action}><Split size={20} /> Split bill</button>
+            </div>
+          }
           slimNav
           showBack
           actions={[
@@ -173,6 +186,8 @@ export default function CashierOrderPage() {
           />
         </aside>
 
+        {dialog === 'merge' && order && <MergeOrdersModal order={order} userId={user?.id} onClose={() => setDialog(null)} onMerged={() => setDialog(null)} />}
+        {dialog === 'split' && order && <SplitBillModal order={order} onClose={() => setDialog(null)} onSplit={() => setDialog(null)} />}
       </div>
     );
   }
