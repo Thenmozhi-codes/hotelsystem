@@ -20,20 +20,20 @@ export default function CategoryFormModal({ category, onClose }) {
 
   return (
     <Modal title={isEdit ? 'Edit Category' : 'Add Category'} size="sm" onClose={onClose}>
-      <form onSubmit={handleSubmit} className="space-y-4 p-6">
+      <form onSubmit={handleSubmit} className="space-y-4 p-4 sm:p-6">
         <Field label="Name">
           <input required type="text" maxLength={100} value={form.name} onChange={set('name')} className={inputClass} />
         </Field>
         <Field label="Display Order">
-          <input type="number" min="0" value={form.display_order} onChange={set('display_order')} className={inputClass} />
+          <input type="text" inputMode="numeric" pattern="[0-9]*" value={form.display_order} onChange={set('display_order')} className={inputClass} />
         </Field>
-        <label htmlFor="categoryActive" className="flex cursor-pointer items-center gap-3 pt-2 text-sm font-medium text-slate-700">
+        <label htmlFor="categoryActive" className="flex min-h-[var(--tap)] cursor-pointer items-center gap-3 pt-2 text-base font-medium text-slate-700">
           <input
             id="categoryActive"
             type="checkbox"
             checked={form.is_active}
             onChange={(e) => setForm((f) => ({ ...f, is_active: e.target.checked }))}
-            className="h-5 w-5 cursor-pointer rounded accent-primary"
+            className="h-7 w-7 cursor-pointer rounded accent-primary"
           />
           Active
         </label>

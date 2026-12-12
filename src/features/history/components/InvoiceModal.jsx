@@ -6,20 +6,20 @@ const handlePrint = () => window.print();
 /** Receipt dialog. State (which invoice, loading, error) is owned by the page. */
 export default function InvoiceModal({ invoice, isLoading, isError, onRetry, onClose }) {
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-end justify-center sm:items-center sm:p-4">
+      <div className="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl w-full max-w-md max-h-[94dvh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         <div className="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50/80 shrink-0">
           <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
             <Receipt size={22} className="text-primary" /> Invoice Details
           </h2>
           <div className="flex items-center gap-2">
             {invoice && (
-              <button onClick={handlePrint} className="p-2 text-slate-500 hover:text-primary hover:bg-primary/10 rounded-lg transition-colors" title="Print">
-                <Printer size={18} />
+              <button onClick={handlePrint} aria-label="Print" className="flex h-[var(--tap)] w-[var(--tap)] items-center justify-center rounded-full bg-white border border-slate-300 text-slate-700 active:bg-slate-100">
+                <Printer size={20} />
               </button>
             )}
-            <button onClick={onClose} className="p-2 text-slate-400 hover:text-danger hover:bg-red-50 rounded-lg transition-colors">
-              <X size={20} />
+            <button onClick={onClose} aria-label="Close" className="flex h-[var(--tap)] w-[var(--tap)] items-center justify-center rounded-full bg-slate-200/70 text-slate-700 active:bg-slate-300">
+              <X size={22} />
             </button>
           </div>
         </div>
@@ -40,12 +40,12 @@ export default function InvoiceModal({ invoice, isLoading, isError, onRetry, onC
         {invoice && <ReceiptBody invoice={invoice} />}
 
         <div className="p-4 border-t border-slate-200 flex justify-end gap-3 bg-slate-50/80 shrink-0">
-          <button onClick={onClose} className="px-5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium rounded-lg transition-colors">
+          <button onClick={onClose} className="h-[var(--tap)] px-6 bg-slate-200 active:bg-slate-300 text-slate-800 text-base font-semibold rounded-xl transition-colors">
             Close
           </button>
           {invoice && (
-            <button onClick={handlePrint} className="px-5 py-2 bg-primary hover:bg-primary-hover text-white font-medium rounded-lg transition-colors flex items-center gap-2">
-              <Printer size={16} /> Print
+            <button onClick={handlePrint} className="h-[var(--tap)] px-6 bg-accent active:brightness-95 text-slate-900 text-base font-semibold rounded-xl transition-colors flex items-center gap-2">
+              <Printer size={18} /> Print
             </button>
           )}
         </div>

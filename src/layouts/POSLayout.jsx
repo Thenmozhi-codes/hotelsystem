@@ -41,8 +41,8 @@ export default function POSLayout({ roleType }) {
         setShowUserMenu(false);
       }
     }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("pointerdown", handleClickOutside);
+    return () => document.removeEventListener("pointerdown", handleClickOutside);
   }, []);
 
   const playBell = () => {
@@ -123,7 +123,7 @@ export default function POSLayout({ roleType }) {
     <div className="h-screen bg-slate-100 flex flex-col overflow-hidden">
       {/* Top Navbar (hidden on the waiter's Take Order screen so the menu gets the full height) */}
       {!(isServer && serverView === 'order') && (
-      <header className={`flex items-center justify-between px-4 lg:px-6 shrink-0 z-20 ${isServer ? 'h-20 bg-white text-slate-900 border-b border-slate-200' : 'h-16 bg-slate-900 text-white border-b border-white/10'}`}>
+      <header className={`flex items-center justify-between gap-2 px-3 sm:px-4 lg:px-6 shrink-0 z-20 ${isServer ? 'h-20 bg-white text-slate-900 border-b border-slate-200' : 'h-[4.25rem] bg-slate-900 text-white border-b border-white/10'}`}>
         {isServer ? (
           <div className="flex min-w-0 items-center gap-3">
             <span className="h-11 w-1 shrink-0 rounded-full bg-orange-600" />
@@ -144,7 +144,7 @@ export default function POSLayout({ roleType }) {
           
           <div className="h-6 w-px bg-white/30 mx-2 hidden sm:block"></div>
           
-          <div className="hidden sm:flex items-center gap-2 text-sm font-medium bg-white/15 px-3 py-1.5 rounded-full">
+          <div className="hidden sm:flex items-center gap-2 text-base font-medium bg-white/15 px-3.5 py-1.5 rounded-full">
             {isConnected ? (
               <><Wifi size={16} className="text-success" /> <span className="text-white/80">Online</span></>
             ) : (
@@ -163,11 +163,12 @@ export default function POSLayout({ roleType }) {
                 setShowDropdown(!showDropdown);
                 if (!showDropdown) markAllRead();
               }}
-              className={`relative p-2 transition-colors rounded-full ${isServer ? (showDropdown ? 'bg-orange-100 text-orange-600' : 'border border-slate-200 bg-white p-2.5 text-slate-600 shadow-sm hover:text-orange-600') : showDropdown ? 'bg-white/30 text-white' : 'text-white/80 bg-white/10 hover:text-white hover:bg-white/20'}`}
+              aria-label="Notifications"
+              className={`relative flex h-[var(--tap)] w-[var(--tap)] items-center justify-center transition-colors rounded-full ${isServer ? (showDropdown ? 'bg-orange-100 text-orange-600' : 'border border-slate-200 bg-white text-slate-600 shadow-sm active:text-orange-600') : showDropdown ? 'bg-white/30 text-white' : 'text-white/80 bg-white/10 active:text-white active:bg-white/20'}`}
             >
-              <BellRing size={20} />
+              <BellRing size={22} />
               {unreadCount > 0 && (
-                <span className={`absolute top-0 right-0 w-4 h-4 bg-danger text-white text-[10px] font-bold rounded-full border-2 flex items-center justify-center ${isServer ? 'border-white' : 'border-slate-900'}`}>
+                <span className={`absolute -top-0.5 -right-0.5 min-w-5 h-5 px-1 bg-danger text-white text-xs font-bold rounded-full border-2 flex items-center justify-center ${isServer ? 'border-white' : 'border-slate-900'}`}>
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
@@ -184,23 +185,23 @@ export default function POSLayout({ roleType }) {
   "
               >
                 <div className="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center shrink-0">
-                  <h3 className="font-bold text-slate-800">Notifications</h3>
+                  <h3 className="text-lg font-bold text-slate-800">Notifications</h3>
 
                   {notifications.length > 0 && (
                     <button
                       onClick={clearAll}
-                      className="text-xs font-semibold text-slate-500 hover:text-danger transition-colors"
+                      className="h-[var(--tap)] rounded-xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-700 active:bg-slate-100 transition-colors"
                     >
-                      Clear All
+                      Clear all
                     </button>
                   )}
                 </div>
 
-                <div className="flex-1 overflow-y-auto">
+                <div className="touch-scroll flex-1">
                   {notifications.length === 0 ? (
                     <div className="p-8 text-center text-slate-400 flex flex-col items-center">
                       <BellRing size={32} className="mb-2 opacity-20" />
-                      <p className="text-sm">No new notifications</p>
+                      <p className="text-base">No new notifications</p>
                     </div>
                   ) : (
                     <div className="divide-y divide-slate-100">
@@ -213,23 +214,23 @@ export default function POSLayout({ roleType }) {
                             }`}
                         >
                           <div className="flex justify-between items-start mb-1">
-                            <h4 className="text-sm font-bold text-slate-800">
+                            <h4 className="text-base font-bold text-slate-800">
                               {notif.title}
                             </h4>
 
-                            <span className="text-[10px] text-slate-400 shrink-0 ml-2">
+                            <span className="text-sm text-slate-400 shrink-0 ml-2">
                               {formatDistanceToNow(notif.time, { addSuffix: true })}
                             </span>
                           </div>
 
-                          <p className="text-xs font-semibold text-slate-600 mb-2">
+                          <p className="text-sm font-semibold text-slate-600 mb-2">
                             {notif.desc}
                           </p>
 
                           {notif.items && notif.items.length > 0 && (
                             <div className="bg-slate-100 rounded p-2 space-y-1">
                               {notif.items.map((item, idx) => (
-                                <div key={idx} className="flex justify-between text-xs">
+                                <div key={idx} className="flex justify-between text-sm">
                                   <span className="text-slate-700 truncate pr-2">
                                     {item.quantity || item.qty}x{' '}
                                     {item.item_name || item.name}
@@ -260,19 +261,20 @@ export default function POSLayout({ roleType }) {
           ) : (
           <div className="flex items-center gap-3 pl-4 border-l border-slate-700">
             <div className="text-right hidden sm:block">
-              <p className="text-sm font-semibold text-white">{user?.fullName}</p>
-              <p className="text-xs font-semibold text-white capitalize">{user?.roleName}</p>
+              <p className="text-base font-semibold text-white">{user?.fullName}</p>
+              <p className="text-sm font-medium text-white/80 capitalize">{user?.roleName}</p>
             </div>
             <div className='sm:hidden flex flex-col  '>
-              <h5 className="text-xs capitalize font-semibold text-white">{user?.fullName}</h5>
-              <span className="text-[10px] capitalize font-semibold text-white">{user?.roleName}</span>
+              <h5 className="text-sm capitalize font-semibold text-white">{user?.fullName}</h5>
+              <span className="text-xs capitalize font-medium text-white/80">{user?.roleName}</span>
             </div>
-            <button 
+            <button
+              type="button"
               onClick={logout}
-              className="p-2 text-orange-50 hover:text-white hover:bg-white/20 rounded-lg transition-colors cursor-pointer"
-              title="Logout"
+              aria-label="Log out"
+              className="flex h-[var(--tap)] items-center gap-2 rounded-xl bg-white/10 px-3.5 text-base font-semibold text-white transition-colors cursor-pointer active:bg-white/25"
             >
-              <LogOut size={20} />
+              <LogOut size={20} /> <span className="hidden md:inline">Log out</span>
             </button>
           </div>
           )}
@@ -281,7 +283,7 @@ export default function POSLayout({ roleType }) {
       )}
 
       {/* Main Content Area (Scrollable) */}
-      <main className="flex-1 overflow-auto bg-slate-100 relative">
+      <main className="touch-scroll flex-1 bg-slate-100 relative">
         <Outlet />
       </main>
 

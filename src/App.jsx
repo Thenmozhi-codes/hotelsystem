@@ -21,6 +21,7 @@ import HistoryPage from './features/history/HistoryPage';
 import CashierOrderPage from './features/cashier/CashierOrderPage';
 
 import { Toaster } from 'sonner';
+import ConfirmHost from './shared/ui/touch/ConfirmHost';
 
 // App Component
 function App() {
@@ -28,6 +29,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
     <AuthProvider>
       <Toaster position="top-center" richColors />
+      <ConfirmHost />
       <SocketProvider>
         <RealtimeSync />
         <BrowserRouter>

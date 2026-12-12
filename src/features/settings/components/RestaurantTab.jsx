@@ -77,7 +77,7 @@ function RestaurantForm({ settings }) {
         <button
           type="submit"
           disabled={save.isPending || !dirty}
-          className="bg-primary hover:bg-primary-hover text-white px-6 py-2 rounded-lg font-medium shadow-sm flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+          className="bg-accent text-slate-900 active:brightness-95 h-[var(--tap-lg)] px-8 rounded-xl text-base font-semibold flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
         >
           <Save size={18} /> {save.isPending ? 'Saving...' : 'Save Configurations'}
         </button>

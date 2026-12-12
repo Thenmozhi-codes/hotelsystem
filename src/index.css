@@ -106,6 +106,23 @@
   }
 }
 
+/*
+ * Touch sizing that follows the device: 44px on a small phone, up to 56px on a big tablet or touch monitor.
+ * Components use h-[var(--tap)] for normal controls and h-[var(--tap-lg)] for the main action on a screen.
+ * (Only these vars scale. The root font size is NOT changed, so the cashier and server screens stay exactly as tuned.)
+ */
+:root {
+  --tap: clamp(2.75rem, 2.35rem + 1vw, 3.5rem);
+  --tap-lg: clamp(3.25rem, 2.8rem + 1.2vw, 4rem);
+}
+
+/* A scroll area that a finger can flick: momentum, and it never scrolls the page behind it. */
+@utility touch-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
 @layer base {
   body {
     background-color: var(--color-slate-50);
@@ -174,6 +191,21 @@
 
 h1, h2 { font-weight: 700; letter-spacing: -0.015em; }
 
+
+
+/* Toast buttons (Undo) must be tappable too */
+[data-sonner-toast] [data-button] {
+  min-height: 44px;
+  padding: 0 1.1rem;
+  font-size: 1rem;
+  font-weight: 600;
+  border-radius: 0.75rem;
+}
+
+/* Touch screens scroll by flicking; the thin bar is for mice */
+@media (pointer: coarse) {
+  ::-webkit-scrollbar { width: 0; height: 0; }
+}
 
 /* Print: only the receipt slip, 80 mm wide */
 @media print {

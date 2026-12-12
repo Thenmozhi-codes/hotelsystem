@@ -17,7 +17,7 @@ const DOTS = {
 /** Small status pill. `dot` adds a coloured dot in front of the text. */
 export default function Badge({ tone = 'neutral', dot = false, className = '', children }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-semibold ${TONES[tone]} ${className}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm font-semibold ${TONES[tone]} ${className}`}>
       {dot && <span className={`h-1.5 w-1.5 rounded-full ${DOTS[tone]}`} />}
       {children}
     </span>

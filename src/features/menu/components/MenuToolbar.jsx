@@ -1,7 +1,8 @@
 import { ListFilter, Search, Tag } from 'lucide-react';
+import TouchSelect from '../../../shared/ui/touch/TouchSelect';
 
 const tabClass = (active) =>
-  `flex items-center cursor-pointer justify-center gap-2 px-6 py-2 rounded-lg font-medium transition-all flex-1 sm:flex-none ${active ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`;
+  `flex h-[var(--tap)] items-center cursor-pointer justify-center gap-2 px-6 rounded-lg text-base font-semibold transition-all flex-1 sm:flex-none ${active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 active:text-slate-800'}`;
 
 export default function MenuToolbar({ tab, onTab, search, onSearch, categoryFilter, onCategoryFilter, categories, hideTabs = false }) {
   return (
@@ -17,24 +18,23 @@ export default function MenuToolbar({ tab, onTab, search, onSearch, categoryFilt
 
       <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
         <div className="relative flex-1 sm:w-64">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
           <input
             type="search"
             placeholder={tab === 'items' ? 'Search items by name or code...' : 'Search categories...'}
             value={search}
             onChange={(e) => onSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:border-primary outline-none text-sm transition-colors"
+            enterKeyHint="search" className="min-h-[var(--tap)] w-full pl-11 pr-4 bg-slate-50 border border-slate-300 rounded-xl focus:border-primary outline-none text-base transition-colors"
           />
         </div>
         {tab === 'items' && (
-          <select
+          <TouchSelect
+            title="Category"
+            className="sm:w-60"
             value={categoryFilter}
-            onChange={(e) => onCategoryFilter(e.target.value)}
-            className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-sm outline-none focus:border-primary transition-colors min-w-[160px]"
-          >
-            <option value="all">All Categories</option>
-            {categories.map((c) => <option key={c.id} value={c.id.toString()}>{c.name}</option>)}
-          </select>
+            onChange={onCategoryFilter}
+            options={[{ value: 'all', label: 'All categories' }, ...categories.map((c) => ({ value: c.id.toString(), label: c.name }))]}
+          />
         )}
       </div>
     </div>

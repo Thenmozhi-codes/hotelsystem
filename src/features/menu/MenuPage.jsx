@@ -4,6 +4,7 @@ import { paginate } from '../../shared/lib/pagination';
 import { useStockoutToast } from '../../shared/realtime/useStockoutToast';
 import Pagination from '../../shared/ui/Pagination';
 import Spinner from '../../shared/ui/Spinner';
+import { confirmAction } from '../../shared/ui/touch/confirm';
 import { confirmStockToggle } from '../cashier/components/confirmStockToggle';
 import CategoryFormModal from './components/CategoryFormModal';
 import CategoryTable from './components/CategoryTable';
@@ -60,37 +61,37 @@ export default function MenuPage({ fixedTab = null }) {
   const editingCategory = typeof categoryEditingId === 'number' ? categories.find((c) => c.id === categoryEditingId) : null;
   const categoryFormOpen = categoryEditingId === 'new' || !!editingCategory;
 
-  const handleDeleteItem = (id) => {
-    if (!window.confirm('Are you sure?')) return;
-    removeItem.mutate(id);
+  const handleDeleteItem = async (id) => {
+    const item = items.find((i) => i.id === id);
+    if (await confirmAction({ title: `Delete ${item?.item_name ?? 'this item'}?`, message: 'It will be removed from the menu.', confirmLabel: 'Delete' })) removeItem.mutate(id);
   };
 
-  const handleDeleteCategory = (id) => {
-    if (!window.confirm('Are you sure? This will fail if there are items in this category.')) return;
-    removeCategory.mutate(id);
+  const handleDeleteCategory = async (id) => {
+    const cat = categories.find((c) => c.id === id);
+    if (await confirmAction({ title: `Delete ${cat?.name ?? 'this category'}?`, message: 'This will not work while the category still has items.', confirmLabel: 'Delete' })) removeCategory.mutate(id);
   };
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">{fixedTab === 'categories' ? 'Department' : fixedTab === 'items' ? 'Menu settings' : 'Menu Management'}</h1>
-          <p className="text-slate-500">{fixedTab === 'categories' ? 'Departments group your menu items (also called categories)' : 'Manage your categories and menu items'}</p>
+          <h1 className="text-[clamp(1.5rem,1.2rem+1vw,1.875rem)] font-semibold text-slate-900">{fixedTab === 'categories' ? 'Department' : fixedTab === 'items' ? 'Menu settings' : 'Menu Management'}</h1>
+          <p className="text-base text-slate-500">{fixedTab === 'categories' ? 'Departments group your menu items (also called categories)' : 'Manage your categories and menu items'}</p>
         </div>
         <div className="flex gap-3">
           {fixedTab !== 'items' && <button
             onClick={() => ui.openCategoryForm('new')}
-            className="bg-white cursor-pointer border border-slate-200 text-slate-700 hover:bg-slate-50 px-4 py-2 rounded-lg flex items-center gap-2 shadow-sm transition-colors"
+            className="bg-white cursor-pointer border border-slate-300 text-slate-800 active:bg-slate-100 h-[var(--tap)] px-5 text-base font-semibold rounded-xl flex items-center gap-2 transition-colors"
           >
             <Plus size={20} />
-            <span className="hidden sm:inline">{fixedTab === 'categories' ? 'Add Department' : 'Add Category'}</span>
+            <span>{fixedTab === 'categories' ? 'Add department' : 'Add category'}</span>
           </button>}
           {fixedTab !== 'categories' && <button
             onClick={() => ui.openItemForm('new')}
-            className="bg-primary cursor-pointer hover:bg-primary-hover text-white px-4 py-2 rounded-lg flex items-center gap-2 shadow-sm transition-colors"
+            className="bg-accent text-slate-900 active:brightness-95 h-[var(--tap)] px-5 text-base font-semibold rounded-xl flex items-center gap-2 transition-[filter,transform] active:scale-[0.98] cursor-pointer"
           >
             <Plus size={20} />
-            <span className="hidden sm:inline">Add Item</span>
+            <span>Add item</span>
           </button>}
         </div>
       </div>

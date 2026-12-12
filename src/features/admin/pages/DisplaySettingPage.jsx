@@ -10,16 +10,16 @@ import PageHeader from '../components/PageHeader';
 // Only these keys are sent, so the order / invoice counters kept in the same settings table are never overwritten.
 const DEFAULTS = { time_format: '12h', date_format: 'dd MMM yyyy', show_item_images: '1', kitchen_sound: '1' };
 
-const segment = (on) => `h-11 cursor-pointer rounded-lg border px-4 text-sm font-semibold transition-colors ${on ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-400'}`;
+const segment = (on) => `h-[var(--tap)] min-w-20 cursor-pointer rounded-xl border px-5 text-base font-semibold transition-colors ${on ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 bg-white text-slate-700 active:bg-slate-100'}`;
 
 function Row({ title, hint, children }) {
   return (
     <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 last:border-0 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <p className="font-semibold text-slate-900">{title}</p>
-        <p className="text-sm text-slate-500">{hint}</p>
+        <p className="text-base text-slate-500">{hint}</p>
       </div>
-      <div className="flex shrink-0 gap-2">{children}</div>
+      <div className="flex shrink-0 flex-wrap gap-3">{children}</div>
     </div>
   );
 }

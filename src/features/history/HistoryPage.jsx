@@ -37,18 +37,18 @@ export default function HistoryPage() {
           </p>
         </div>
         <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
           <input
             type="search"
             placeholder="Search by invoice, order, or cashier..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-xl outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 text-sm bg-white transition-all"
+            enterKeyHint="search" className="min-h-[var(--tap)] w-full pl-11 pr-4 border border-slate-300 rounded-xl outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 text-base bg-white transition-all"
           />
         </div>
       </div>
 
-      <div className="flex-1 overflow-auto p-6 pt-4">
+      <div className="touch-scroll flex-1 p-4 pt-4 sm:p-6">
         {invoicesQ.isPending ? (
           <div className="space-y-3 animate-pulse">
             {[...Array(5)].map((_, i) => <div key={i} className="h-16 bg-slate-100 rounded-xl" />)}

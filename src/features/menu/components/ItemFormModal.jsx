@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { getImageUrl } from '../../../utils/imageUrl';
 import Button from '../../../shared/ui/Button';
 import Field, { inputClass } from '../../../shared/ui/Field';
+import TouchSelect from '../../../shared/ui/touch/TouchSelect';
 import Modal, { ModalFooter } from '../../../shared/ui/Modal';
 import { useSaveMenuItem } from '../hooks';
 import { itemToForm, MAX_IMAGE_BYTES, newItemForm, toItemPayload, withDineInPrice } from '../utils';
@@ -43,8 +44,8 @@ export default function ItemFormModal({ item, categories, onClose }) {
 
   return (
     <Modal title={isEdit ? 'Edit Menu Item' : 'Add Menu Item'} size="xl" onClose={onClose}>
-      <form onSubmit={handleSubmit} className="space-y-4 p-6">
-        <div className="grid grid-cols-2 gap-4">
+      <form onSubmit={handleSubmit} className="space-y-4 p-4 sm:p-6">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Item Code">
             <input required type="text" maxLength={20} value={form.item_code} onChange={set('item_code')} className={inputClass} />
           </Field>
@@ -53,41 +54,33 @@ export default function ItemFormModal({ item, categories, onClose }) {
           </Field>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Category">
-            <select required value={form.category_id} onChange={set('category_id')} className={inputClass}>
-              <option value="">Select Category</option>
-              {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
+            <TouchSelect title="Category" placeholder="Select category" required value={form.category_id} onChange={(v) => setForm((f) => ({ ...f, category_id: v }))} options={categories.map((c) => ({ value: c.id, label: c.name }))} />
           </Field>
           <Field label="Food Type">
-            <select value={form.food_type} onChange={set('food_type')} className={inputClass}>
-              <option value="veg">Vegetarian</option>
-              <option value="non_veg">Non-Vegetarian</option>
-              <option value="egg">Contains Egg</option>
-            </select>
+            <TouchSelect title="Food type" value={form.food_type} onChange={(v) => setForm((f) => ({ ...f, food_type: v }))} options={[{ value: 'veg', label: 'Vegetarian' }, { value: 'non_veg', label: 'Non-vegetarian' }, { value: 'egg', label: 'Contains egg' }]} />
           </Field>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Dine-In Price (₹)">
             <input
               required
-              type="number"
-              step="0.01"
-              min="0"
+              type="text"
+              inputMode="decimal"
               value={form.dine_in_price}
               onChange={(e) => setForm((f) => withDineInPrice(f, e.target.value))}
               className={inputClass}
             />
           </Field>
           <Field label="Takeaway Price (₹)">
-            <input required type="number" step="0.01" min="0" value={form.takeaway_price} onChange={set('takeaway_price')} className={inputClass} />
+            <input required type="text" inputMode="decimal" value={form.takeaway_price} onChange={set('takeaway_price')} className={inputClass} />
           </Field>
         </div>
 
         <Field label="GST Percentage">
-          <input required type="number" step="0.01" min="0" max="100" value={form.gst_percentage} onChange={set('gst_percentage')} className={inputClass} />
+          <input required type="text" inputMode="decimal" value={form.gst_percentage} onChange={set('gst_percentage')} className={inputClass} />
         </Field>
 
         <Field label="Description">

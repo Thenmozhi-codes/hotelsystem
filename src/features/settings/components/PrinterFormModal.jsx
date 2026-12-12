@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Printer } from 'lucide-react';
 import Button from '../../../shared/ui/Button';
 import Field, { inputClass } from '../../../shared/ui/Field';
+import TouchSelect from '../../../shared/ui/touch/TouchSelect';
 import Modal, { ModalFooter } from '../../../shared/ui/Modal';
 import { useAllCategories } from '../../menu/hooks';
 import { useSavePrinter } from '../hooks';
@@ -47,7 +48,7 @@ export default function PrinterFormModal({ printer, onClose }) {
       size="lg"
       onClose={onClose}
     >
-      <form onSubmit={submit} className="space-y-4 p-6">
+      <form onSubmit={submit} className="space-y-4 p-4 sm:p-6">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Printer name">
             <input required maxLength={100} value={form.name} onChange={set('name')} className={inputClass} placeholder="Kitchen Printer" />
@@ -56,23 +57,16 @@ export default function PrinterFormModal({ printer, onClose }) {
             <input required type="text" inputMode="decimal" value={form.ip_address} onChange={set('ip_address')} className={inputClass} placeholder="192.168.1.100" />
           </Field>
           <Field label="Port">
-            <input required type="number" min="1" max="65535" value={form.port} onChange={set('port')} className={inputClass} />
+            <input required type="text" inputMode="numeric" pattern="[0-9]*" value={form.port} onChange={set('port')} className={inputClass} />
           </Field>
           <Field label="Printer type">
-            <select value={form.printer_type} onChange={set('printer_type')} className={inputClass}>
-              <option value="kitchen">Kitchen</option>
-              <option value="cashier">Cashier</option>
-              <option value="bar">Bar</option>
-            </select>
+            <TouchSelect title="Printer type" value={form.printer_type} onChange={(v) => setForm((c) => ({ ...c, printer_type: v }))} options={[{ value: 'kitchen', label: 'Kitchen' }, { value: 'cashier', label: 'Cashier' }, { value: 'bar', label: 'Bar' }]} />
           </Field>
           <Field label="Paper width">
-            <select value={form.paper_width} onChange={set('paper_width')} className={inputClass}>
-              <option value={58}>58 mm</option>
-              <option value={80}>80 mm</option>
-            </select>
+            <TouchSelect title="Paper width" value={form.paper_width} onChange={(v) => setForm((c) => ({ ...c, paper_width: Number(v) }))} options={[{ value: 58, label: '58 mm' }, { value: 80, label: '80 mm' }]} />
           </Field>
-          <label className="flex cursor-pointer items-center gap-2 pt-7 text-sm font-medium text-slate-700">
-            <input type="checkbox" checked={form.is_active} onChange={(event) => setForm((current) => ({ ...current, is_active: event.target.checked }))} className="h-4 w-4 cursor-pointer accent-primary" />
+          <label className="flex min-h-[var(--tap)] cursor-pointer items-center gap-3 text-base font-medium text-slate-700 sm:mt-7">
+            <input type="checkbox" checked={form.is_active} onChange={(event) => setForm((current) => ({ ...current, is_active: event.target.checked }))} className="h-7 w-7 cursor-pointer accent-primary" />
             Active printer
           </label>
         </div>
@@ -83,10 +77,10 @@ export default function PrinterFormModal({ printer, onClose }) {
           ) : categoriesQ.isError ? (
             <button type="button" onClick={() => categoriesQ.refetch()} className="text-sm text-danger underline">Couldn't load categories. Retry</button>
           ) : categoriesQ.data?.length ? (
-            <div className="grid max-h-36 grid-cols-1 gap-2 overflow-y-auto rounded-xl border border-slate-200 p-3 sm:grid-cols-2">
+            <div className="touch-scroll grid max-h-56 grid-cols-1 gap-2 rounded-xl border border-slate-200 p-3 sm:grid-cols-2">
               {categoriesQ.data.map((category) => (
-                <label key={category.id} className="flex cursor-pointer items-center gap-2 text-sm text-slate-600">
-                  <input type="checkbox" checked={form.category_ids.includes(Number(category.id))} onChange={() => toggleCategory(category.id)} className="h-4 w-4 cursor-pointer accent-primary" />
+                <label key={category.id} className="flex min-h-[var(--tap)] cursor-pointer items-center gap-3 rounded-lg px-2 text-base text-slate-700 active:bg-slate-50">
+                  <input type="checkbox" checked={form.category_ids.includes(Number(category.id))} onChange={() => toggleCategory(category.id)} className="h-6 w-6 cursor-pointer accent-primary" />
                   {category.name}
                 </label>
               ))}

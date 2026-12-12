@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import Pagination from '../../shared/ui/Pagination';
 import Spinner from '../../shared/ui/Spinner';
+import { confirmAction } from '../../shared/ui/touch/confirm';
 import { paginate } from '../../shared/lib/pagination';
 import TableFormModal from './components/TableFormModal';
 import TableList from './components/TableList';
@@ -36,26 +37,26 @@ export default function TablesPage() {
   const editingTable = typeof editingId === 'number' ? tables.find((t) => t.id === editingId) : null;
   const formOpen = editingId === 'new' || !!editingTable;
 
-  const handleDelete = (id) => {
-    if (!window.confirm('Are you sure you want to delete this table?')) return;
-    remove.mutate(id);
+  const handleDelete = async (id) => {
+    const t = tables.find((x) => x.id === id);
+    if (await confirmAction({ title: `Delete table ${t?.table_no ?? ''}?`.replace('  ', ' '), message: 'Past bills for this table are not affected.', confirmLabel: 'Delete' })) remove.mutate(id);
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap justify-between items-center gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">Manage Tables</h1>
-          <p className="text-slate-500">
+          <h1 className="text-[clamp(1.5rem,1.2rem+1vw,1.875rem)] font-semibold text-slate-900">Tables</h1>
+          <p className="text-base text-slate-500">
             {tables.length} table{tables.length !== 1 ? 's' : ''} in total
           </p>
         </div>
         <button
           onClick={openCreate}
-          className="bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg flex items-center gap-2 shadow-sm transition-colors cursor-pointer"
+          className="bg-accent text-slate-900 active:brightness-95 h-[var(--tap)] px-5 text-base font-semibold rounded-xl flex items-center gap-2 transition-[filter,transform] active:scale-[0.98] cursor-pointer"
         >
           <Plus size={20} />
-          <span>Add Table</span>
+          <span>Add table</span>
         </button>
       </div>
 

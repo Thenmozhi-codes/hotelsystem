@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import Button from '../../../shared/ui/Button';
 import Field, { inputClass } from '../../../shared/ui/Field';
+import TouchSelect from '../../../shared/ui/touch/TouchSelect';
 import Modal, { ModalFooter } from '../../../shared/ui/Modal';
 import { useSaveUser } from '../hooks';
 import { newUserForm, toPayload, userToForm } from '../utils';
@@ -25,7 +26,7 @@ export default function UserFormModal({ user, roles, onClose }) {
 
   return (
     <Modal title={isEdit ? 'Edit User' : 'Add New User'} onClose={onClose}>
-      <form onSubmit={handleSubmit} className="space-y-4 p-6">
+      <form onSubmit={handleSubmit} className="space-y-4 p-4 sm:p-6">
         <div className="grid grid-cols-2 gap-4">
           <Field label="Full Name">
             <input type="text" required value={form.full_name} onChange={set('full_name')} className={inputClass} />
@@ -39,18 +40,17 @@ export default function UserFormModal({ user, roles, onClose }) {
           <input type="password" required={!isEdit} minLength={6} value={form.password} onChange={set('password')} className={inputClass} />
         </Field>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Phone">
-            <input type="text" value={form.phone} onChange={set('phone')} className={inputClass} />
+            <input type="tel" inputMode="tel" value={form.phone} onChange={set('phone')} className={inputClass} />
           </Field>
           <Field label="Role">
-            <select
+            <TouchSelect
+              title="Role"
               value={form.role_id}
-              onChange={(e) => setForm((f) => ({ ...f, role_id: parseInt(e.target.value, 10) }))}
-              className={inputClass}
-            >
-              {roles.map((r) => <option key={r.id} value={r.id}>{r.display_name}</option>)}
-            </select>
+              onChange={(v) => setForm((f) => ({ ...f, role_id: parseInt(v, 10) }))}
+              options={roles.map((r) => ({ value: r.id, label: r.display_name }))}
+            />
           </Field>
         </div>
 

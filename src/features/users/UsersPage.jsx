@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Plus } from 'lucide-react';
 import Spinner from '../../shared/ui/Spinner';
+import { confirmAction } from '../../shared/ui/touch/confirm';
 import UserFormModal from './components/UserFormModal';
 import UserTable from './components/UserTable';
 import { useDeleteUser, useRoles, useToggleUserStatus, useUsers } from './hooks';
@@ -35,21 +36,21 @@ export default function UsersPage() {
   const editingUser = typeof editingId === 'number' ? users.find((u) => u.id === editingId) : null;
   const formOpen = editingId === 'new' || !!editingUser;
 
-  const handleDelete = (id) => {
-    if (!window.confirm('Are you sure you want to delete this user?')) return;
-    remove.mutate(id);
+  const handleDelete = async (id) => {
+    const u = users.find((x) => x.id === id);
+    if (await confirmAction({ title: `Delete ${u?.full_name ?? 'this user'}?`, message: 'They will not be able to log in any more.', confirmLabel: 'Delete' })) remove.mutate(id);
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap justify-between items-center gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">Staff Management</h1>
-          <p className="text-slate-500">Manage user accounts and roles</p>
+          <h1 className="text-[clamp(1.5rem,1.2rem+1vw,1.875rem)] font-semibold text-slate-900">Staff</h1>
+          <p className="text-base text-slate-500">Logins and roles for your team</p>
         </div>
-        <button onClick={openCreate} className="bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg flex items-center gap-2 shadow-sm transition-colors">
+        <button onClick={openCreate} className="bg-accent text-slate-900 active:brightness-95 h-[var(--tap)] px-5 text-base font-semibold rounded-xl flex items-center gap-2 transition-[filter,transform] active:scale-[0.98] cursor-pointer">
           <Plus size={20} />
-          <span>Add User</span>
+          <span>Add user</span>
         </button>
       </div>
 

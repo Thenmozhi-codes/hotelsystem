@@ -1,53 +1,52 @@
-import { Edit2, Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
+import ActionButton from '../../../shared/ui/touch/ActionButton';
 
 export default function UserTable({ users, togglingId, onEdit, onToggle, onDelete }) {
   return (
     <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-      <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse">
+      <div className="overflow-x-auto overscroll-x-contain">
+        <table className="w-full text-left border-collapse text-base">
           <thead>
-            <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 text-sm uppercase tracking-wider">
-              <th className="px-6 py-4 font-semibold">Name / Username</th>
-              <th className="px-6 py-4 font-semibold">Role</th>
-              <th className="px-6 py-4 font-semibold">Contact</th>
-              <th className="px-6 py-4 font-semibold">Status</th>
-              <th className="px-6 py-4 font-semibold text-right">Actions</th>
+            <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 text-sm">
+              <th className="px-4 py-3.5 font-semibold sm:px-6">Name</th>
+              <th className="px-4 py-3.5 font-semibold sm:px-6">Role</th>
+              <th className="px-4 py-3.5 font-semibold sm:px-6">Contact</th>
+              <th className="px-4 py-3.5 font-semibold sm:px-6">Status</th>
+              <th className="sticky right-0 bg-slate-50 px-4 py-3.5 font-semibold text-right sm:px-6">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {users.map((u) => (
-              <tr key={u.id} className="hover:bg-slate-50/50 transition-colors">
-                <td className="px-6 py-4">
-                  <p className="font-semibold text-slate-800">{u.full_name}</p>
+              <tr key={u.id} className="active:bg-slate-50">
+                <td className="px-4 py-3 sm:px-6">
+                  <p className="font-semibold text-slate-900">{u.full_name}</p>
                   <p className="text-sm text-slate-500">@{u.username}</p>
                 </td>
-                <td className="px-6 py-4">
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-800 capitalize">
+                <td className="px-4 py-3 sm:px-6">
+                  <span className="inline-flex items-center px-3 py-1 rounded-lg text-sm font-medium bg-slate-100 text-slate-800 capitalize">
                     {u.role_display_name}
                   </span>
                 </td>
-                <td className="px-6 py-4 text-sm text-slate-600">
+                <td className="px-4 py-3 text-slate-600 sm:px-6">
                   <p>{u.phone || 'N/A'}</p>
-                  <p className="text-xs text-slate-400">{u.email}</p>
+                  <p className="text-sm text-slate-400">{u.email}</p>
                 </td>
-                <td className="px-6 py-4">
+                <td className="px-4 py-3 sm:px-6">
                   <button
+                    type="button"
                     onClick={() => onToggle(u.id)}
                     disabled={togglingId === u.id}
-                    className={`px-3 py-1 rounded-full text-xs font-semibold cursor-pointer transition-colors disabled:opacity-60 ${u.is_active ? 'bg-success/10 text-success hover:bg-success/20' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}
+                    aria-label={u.is_active ? 'Active. Tap to deactivate' : 'Inactive. Tap to activate'}
+                    className={`min-h-[var(--tap)] min-w-24 px-4 rounded-xl text-base font-semibold cursor-pointer transition-colors disabled:opacity-60 ${u.is_active ? 'bg-success/10 text-success active:bg-success/20' : 'bg-slate-100 text-slate-500 active:bg-slate-200'}`}
                   >
                     {u.is_active ? 'Active' : 'Inactive'}
                   </button>
                 </td>
-                <td className="px-6 py-4 text-right space-x-3">
-                  <button onClick={() => onEdit(u.id)} className="text-blue-500 hover:text-blue-700 transition-colors" title="Edit">
-                    <Edit2 size={18} />
-                  </button>
-                  {u.role_name !== 'admin' && (
-                    <button onClick={() => onDelete(u.id)} className="text-danger hover:text-red-700 transition-colors" title="Delete">
-                      <Trash2 size={18} />
-                    </button>
-                  )}
+                <td className="sticky right-0 bg-white shadow-[-10px_0_10px_-10px_rgba(11,27,51,0.18)] px-4 py-3 sm:px-6">
+                  <div className="flex justify-end gap-3">
+                    <ActionButton icon={Pencil} label="Edit" onClick={() => onEdit(u.id)} />
+                    {u.role_name !== 'admin' && <ActionButton icon={Trash2} label="Delete" tone="danger" onClick={() => onDelete(u.id)} />}
+                  </div>
                 </td>
               </tr>
             ))}

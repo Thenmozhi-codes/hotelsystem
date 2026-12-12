@@ -20,7 +20,7 @@ export default function TableFormModal({ table, onClose }) {
 
   return (
     <Modal title={isEdit ? 'Edit Table' : 'Add New Table'} size="sm" onClose={onClose}>
-      <form onSubmit={handleSubmit} className="space-y-4 p-6">
+      <form onSubmit={handleSubmit} className="space-y-4 p-4 sm:p-6">
         <Field label="Table Number">
           <input type="text" required maxLength={20} value={form.table_no} onChange={set('table_no')} className={inputClass} placeholder="e.g. T-01" />
         </Field>
@@ -30,16 +30,16 @@ export default function TableFormModal({ table, onClose }) {
         </Field>
 
         <Field label="Capacity">
-          <input type="number" min="1" required value={form.capacity} onChange={set('capacity')} className={inputClass} />
+          <input type="text" inputMode="numeric" pattern="[0-9]*" required value={form.capacity} onChange={set('capacity')} className={inputClass} />
         </Field>
 
-        <label htmlFor="isActive" className="flex cursor-pointer items-center gap-3 pt-2 text-sm font-medium text-slate-700">
+        <label htmlFor="isActive" className="flex min-h-[var(--tap)] cursor-pointer items-center gap-3 pt-2 text-base font-medium text-slate-700">
           <input
             type="checkbox"
             id="isActive"
             checked={form.is_active}
             onChange={(e) => setForm((f) => ({ ...f, is_active: e.target.checked }))}
-            className="h-5 w-5 cursor-pointer rounded accent-primary"
+            className="h-7 w-7 cursor-pointer rounded accent-primary"
           />
           Table is active and available for use
         </label>

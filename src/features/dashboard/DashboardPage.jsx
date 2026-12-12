@@ -1,7 +1,8 @@
-import { ChefHat, IndianRupee, ReceiptText, TrendingUp } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ChefHat, TrendingUp } from 'lucide-react';
 import Spinner from '../../shared/ui/Spinner';
-import StatCard from './components/StatCard';
-import { Banner, TableStatus } from './components/Banner';
+import StatCard, { HeroStat } from './components/StatCard';
+import { TableStatus } from './components/Banner';
 import { useDashboardStats, useHourlySales } from './hooks';
 
 export default function DashboardPage() {
@@ -20,20 +21,40 @@ export default function DashboardPage() {
   }
 
   const stats = statsQ.data;
-  const statCards = [
-    { title: "Today's sales", value: `₹${Number(stats.todaySales || 0).toLocaleString('en-IN')}`, icon: IndianRupee, tone: 'from-emerald-600 to-emerald-800' },
-    { title: 'Invoices', value: stats.invoiceCount || 0, icon: ReceiptText, tone: 'from-orange-600 to-orange-800' },
-    { title: 'Active orders', value: stats.activeOrders || 0, icon: TrendingUp, tone: 'from-amber-600 to-amber-800' },
-    { title: 'Pending KOTs', value: stats.pendingKots || 0, icon: ChefHat, tone: 'from-rose-600 to-rose-800' },
-  ];
+  const pendingKots = Number(stats.pendingKots || 0);
+  // Quiet by default: a number only turns amber / red when the kitchen is backing up. Change these two to taste.
+  const KOT_WARN = 5;
+  const KOT_ALERT = 10;
+  const kotAttention = pendingKots >= KOT_ALERT ? 'alert' : pendingKots >= KOT_WARN ? 'warn' : 'none';
 
   return (
-    <div className="space-y-6">
-      <Banner />
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <HeroStat
+          title="Today's sales"
+          value={`₹${Number(stats.todaySales || 0).toLocaleString('en-IN')}`}
+          caption={`${stats.invoiceCount || 0} invoices so far`}
+        >
+          <div className="flex flex-wrap gap-2">
+            {[['/admin/menu', 'Manage menu'], ['/admin/tables', 'Manage tables'], ['/admin/reports', 'View reports']].map(([to, label]) => (
+              <Link key={to} to={to} className="flex h-11 items-center rounded-xl bg-white/10 px-4 text-sm font-semibold text-white transition-[background-color,transform] active:scale-95 active:bg-white/20">{label}</Link>
+            ))}
+          </div>
+        </HeroStat>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {statCards.map((card) => <StatCard key={card.title} {...card} />)}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
+          <StatCard title="Active orders" value={stats.activeOrders || 0} icon={TrendingUp} />
+          <StatCard
+            title="Waiting in kitchen"
+            value={pendingKots}
+            icon={ChefHat}
+            attention={kotAttention}
+            note={kotAttention === 'none' ? '' : 'Kitchen is getting busy'}
+          />
+        </div>
       </div>
+
+      <TableStatus />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm min-h-[400px]">
@@ -54,8 +75,6 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
-
-      <TableStatus />
     </div>
   );
 }
