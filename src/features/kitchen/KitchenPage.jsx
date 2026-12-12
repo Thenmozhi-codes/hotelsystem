@@ -111,13 +111,13 @@ export default function KitchenPage() {
     );
   }
 
-  const toolBtn = 'flex h-11 cursor-pointer items-center gap-2 rounded-lg border px-3.5 text-sm font-semibold transition-[background-color,transform] active:scale-95';
+  const toolBtn = 'flex h-10 cursor-pointer items-center gap-2 rounded-lg border px-3 text-xs font-semibold transition-[background-color,transform] active:scale-95';
 
   return (
-    <div className="relative flex h-full flex-col overflow-hidden bg-slate-50 p-4">
+    <div className="relative flex h-full flex-col overflow-hidden bg-slate-50 p-3">
       <div className="flex shrink-0 flex-wrap items-center gap-3">
-        <h1 className="flex items-center gap-2.5 text-2xl font-bold text-slate-900">
-          <ChefHat size={26} className="text-slate-400" /> Kitchen
+        <h1 className="flex items-center gap-2 text-lg font-bold text-slate-900">
+          <ChefHat size={22} className="text-slate-400" /> Kitchen
         </h1>
 
         <div className="ml-auto flex items-center gap-2">
@@ -138,22 +138,22 @@ export default function KitchenPage() {
       </div>
 
       {toCook.length > 0 && (
-        <div aria-label="To cook" className="mt-3 flex shrink-0 items-center gap-3 overflow-x-auto overscroll-x-contain pb-1">
-          <span className="shrink-0 text-sm font-semibold text-slate-500">To cook</span>
+        <div aria-label="To cook" className="mt-2 flex shrink-0 items-center gap-2 overflow-x-auto overscroll-x-contain pb-1">
+          <span className="shrink-0 text-xs font-semibold text-slate-500">To cook</span>
           {toCook.map(([name, { total, pending }]) => (
             <button
               key={name}
               type="button"
               disabled={pending === 0}
               onClick={() => onBatchStart(name)}
-              className="flex h-14 shrink-0 cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-white pl-2.5 pr-2 text-left transition-[background-color,transform] active:scale-95 active:bg-slate-100 disabled:cursor-default disabled:active:scale-100 disabled:active:bg-white"
+              className="flex h-12 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white pl-2 pr-2 text-left transition-[background-color,transform] active:scale-95 active:bg-slate-100 disabled:cursor-default disabled:active:scale-100 disabled:active:bg-white"
             >
-              <span className="text-2xl" aria-hidden="true">{dishEmoji(name)}</span>
+              <span className="text-xl" aria-hidden="true">{dishEmoji(name)}</span>
               <span className="min-w-0">
-                <span className="block whitespace-nowrap text-base font-semibold leading-tight text-slate-900">{name}</span>
-                <span className={`block whitespace-nowrap text-xs font-medium ${pending > 0 ? 'text-slate-500' : 'text-amber-700'}`}>{pending > 0 ? `Tap to start ${pending}` : 'All cooking'}</span>
+                <span className="block whitespace-nowrap text-xs font-semibold leading-tight text-slate-900">{name}</span>
+                <span className={`block whitespace-nowrap text-[11px] font-medium ${pending > 0 ? 'text-slate-500' : 'text-amber-700'}`}>{pending > 0 ? `Tap to start ${pending}` : 'All cooking'}</span>
               </span>
-              <span className="flex h-10 min-w-10 items-center justify-center rounded-lg bg-slate-900 px-2.5 text-xl font-bold tabular-nums text-white">{total}</span>
+              <span className="flex h-8 min-w-8 items-center justify-center rounded-md bg-slate-900 px-2 text-sm font-bold tabular-nums text-white">{total}</span>
             </button>
           ))}
         </div>
@@ -180,7 +180,7 @@ export default function KitchenPage() {
         })}
       </div>
 
-      <div className="mt-3 grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-3 pb-1 lg:grid-cols-3">
+      <div className="mt-2 grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-2 pb-1 lg:grid-cols-3">
         {STAGES.map((column) => (
           <KotColumn
             key={column.status}

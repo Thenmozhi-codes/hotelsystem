@@ -35,16 +35,16 @@ function ItemRow({ kotId, item, onItemStatus }) {
 
   const content = (
     <>
-      <span className="w-10 shrink-0 text-2xl font-bold leading-none tabular-nums text-slate-900">{item.quantity}×</span>
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-2xl" aria-hidden="true">{dishEmoji(item.item_name)}</span>
+      <span className="w-8 shrink-0 text-lg font-bold leading-none tabular-nums text-slate-900">{item.quantity}×</span>
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-slate-100 text-lg" aria-hidden="true">{dishEmoji(item.item_name)}</span>
       <span className="min-w-0 flex-1">
-        <span className="block text-lg font-semibold leading-tight text-slate-900">{item.item_name}</span>
+        <span className="block text-sm font-semibold leading-tight text-slate-900">{item.item_name}</span>
         {notes.length > 0 && (
           <span className="mt-1 flex flex-wrap gap-1">
             {notes.map((note) => (
               <span
                 key={note}
-                className={`rounded-md px-2 py-0.5 text-sm font-bold leading-tight ${ALERT_NOTE.test(note) ? 'bg-danger text-white' : 'bg-amber-300 text-slate-900'}`}
+                className={`rounded-md px-2 py-0.5 text-xs font-bold leading-tight ${ALERT_NOTE.test(note) ? 'bg-danger text-white' : 'bg-amber-300 text-slate-900'}`}
               >
                 {NOTE_ICONS[note] || '📝'} {note}
               </span>
@@ -52,14 +52,14 @@ function ItemRow({ kotId, item, onItemStatus }) {
           </span>
         )}
         {item.status === 'preparing' && (
-          <span className="mt-1 flex items-center gap-2 text-sm font-semibold text-amber-700"><span className="h-2 w-2 animate-pulse rounded-full bg-st-occupied" aria-hidden="true" />Cooking</span>
+          <span className="mt-1 flex items-center gap-2 text-xs font-semibold text-amber-700"><span className="h-2 w-2 animate-pulse rounded-full bg-st-occupied" aria-hidden="true" />Cooking</span>
         )}
         {item.status === 'ready' && (
-          <span className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-emerald-700"><Check size={14} strokeWidth={3} aria-hidden="true" />Ready</span>
+          <span className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-emerald-700"><Check size={14} strokeWidth={3} aria-hidden="true" />Ready</span>
         )}
       </span>
       {next && (
-        <span className={`flex h-11 min-w-[4.75rem] shrink-0 items-center justify-center rounded-lg px-3 text-base font-bold ${NEXT_STYLE[next]}`}>{NEXT_LABEL[next]}</span>
+        <span className={`flex h-9 min-w-[3.75rem] shrink-0 items-center justify-center rounded-lg px-2.5 text-xs font-bold ${NEXT_STYLE[next]}`}>{NEXT_LABEL[next]}</span>
       )}
     </>
   );
@@ -108,38 +108,38 @@ function KotCard({ kot, now, onItemStatus, onKotStatus }) {
       animate={{ opacity: 1, y: 0 }}
       // Tapping anywhere on the ticket (outside a dish row) moves the whole ticket. The big bar below is the same action, for keyboards.
       onClick={advance}
-      className={`relative shrink-0 rounded-2xl transition-transform ${target ? 'cursor-pointer active:scale-[0.99]' : ''}`}
+      className={`relative shrink-0 rounded-xl transition-transform ${target ? 'cursor-pointer active:scale-[0.99]' : ''}`}
     >
-      {late && <span aria-hidden="true" className={`pointer-events-none absolute -inset-px rounded-2xl animate-pulse ${LATE_GLOW}`} />}
+      {late && <span aria-hidden="true" className={`pointer-events-none absolute -inset-px rounded-xl animate-pulse ${LATE_GLOW}`} />}
 
-      <div className={`relative flex flex-col overflow-hidden rounded-2xl border-2 ${late ? 'border-danger bg-red-50' : 'border-slate-200 bg-white'} ${isNew ? 'ring-2 ring-accent/60' : ''}`}>
-        <span className={`absolute inset-y-0 left-0 w-2 ${AGE_EDGE[tone]}`} aria-hidden="true" />
+      <div className={`relative flex flex-col overflow-hidden rounded-xl border-2 ${late ? 'border-danger bg-red-50' : 'border-slate-200 bg-white'} ${isNew ? 'ring-2 ring-accent/60' : ''}`}>
+        <span className={`absolute inset-y-0 left-0 w-1.5 ${AGE_EDGE[tone]}`} aria-hidden="true" />
 
-        <header className="flex items-start justify-between gap-3 py-3 pl-6 pr-4">
+        <header className="flex items-start justify-between gap-2 py-2 pl-5 pr-3">
           <div className="min-w-0">
             <h3 className="flex items-center gap-2.5 leading-none text-slate-900">
-              <Icon size={20} className="shrink-0 text-slate-400" aria-hidden="true" />
-              <span className={`truncate font-bold ${dineIn ? 'text-3xl' : 'text-2xl'}`}>{dineIn ? kot.table_no : 'Takeaway'}</span>
+              <Icon size={17} className="shrink-0 text-slate-400" aria-hidden="true" />
+              <span className={`truncate font-bold ${dineIn ? 'text-xl' : 'text-lg'}`}>{dineIn ? kot.table_no : 'Takeaway'}</span>
             </h3>
-            <p className="mt-1.5 truncate text-sm text-slate-500">{kot.kot_number} · {kot.waiter_name}{kot.group_table_nos ? ` · ${kot.group_table_nos}` : ''}</p>
+            <p className="mt-1 truncate text-[11px] text-slate-500">{kot.kot_number} · {kot.waiter_name}{kot.group_table_nos ? ` · ${kot.group_table_nos}` : ''}</p>
           </div>
-          <span className={`flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-lg font-bold tabular-nums ${AGE_TIMER[tone]}`}>
-            <Clock size={16} aria-hidden="true" />{formatAge(ms)}
+          <span className={`flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-sm font-bold tabular-nums ${AGE_TIMER[tone]}`}>
+            <Clock size={14} aria-hidden="true" />{formatAge(ms)}
           </span>
         </header>
 
-        <ul className="divide-y divide-slate-200 border-t border-slate-200 pl-6 pr-4">
+        <ul className="divide-y divide-slate-200 border-t border-slate-200 pl-5 pr-3">
           {kot.items.map((item) => <ItemRow key={item.id} kotId={kot.id} item={item} onItemStatus={onItemStatus} />)}
         </ul>
 
         {target && (
-          <div className="py-2.5 pl-6 pr-4">
+          <div className="py-2 pl-5 pr-3">
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); advance(); }}
-              className={`flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg text-base font-bold transition-[filter,transform] active:scale-[0.98] active:brightness-90 ${target.style}`}
+              className={`flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-md text-xs font-bold transition-[filter,transform] active:scale-[0.98] active:brightness-90 ${target.style}`}
             >
-              <target.Icon size={18} /> {target.label} <ChevronRight size={16} />
+              <target.Icon size={15} /> {target.label} <ChevronRight size={14} />
             </button>
           </div>
         )}
