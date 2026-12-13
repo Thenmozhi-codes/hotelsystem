@@ -162,7 +162,7 @@ function CategoryRail({ categories, menu, activeCategory, onSelect }) {
  * the server store when the waiter screen reuses this panel). `allowStock` shows the Stock-mode button.
  * `actions` are extra navbar buttons: { id, label, Icon, tone, onClick, title?, hidden? }.
  */
-export default function CashierMenuPanel({ footer, menu, categories, selectedTable, onBack, store = useCashierStore, allowStock = true, actions = [], slimNav = false, showBack = false }) {
+export default function CashierMenuPanel({ footer, menu, categories, selectedTable, onBack, store = useCashierStore, allowStock = true, actions = [], slimNav = false, showBack = false, overlay = null, onCloseOverlay }) {
   const useStore = store;
   const mode = useStore((s) => s.mode);
   const activeCategory = useStore((s) => s.activeCategory);
@@ -359,7 +359,7 @@ export default function CashierMenuPanel({ footer, menu, categories, selectedTab
               inputMode="none"
               placeholder="Search name or code…"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => { onCloseOverlay?.(); setSearchQuery(e.target.value); }}
               onKeyDown={handleSearchKeyDown}
               onPointerDown={handleSearchPointerDown}
               className="h-12 w-full rounded-lg border border-slate-200 bg-slate-50 pl-10 pr-28 text-base font-medium outline-none transition placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:ring-2 focus:ring-accent/30"
@@ -424,7 +424,7 @@ export default function CashierMenuPanel({ footer, menu, categories, selectedTab
       </div>
 
       <div className="flex min-h-0 flex-1">
-        <CategoryRail categories={railCategories} menu={menu} activeCategory={activeCategory} onSelect={(id) => { setActiveCategory(id); setSearchQuery(''); focusSearch(); }} />
+        <CategoryRail categories={railCategories} menu={menu} activeCategory={activeCategory} onSelect={(id) => { onCloseOverlay?.(); setActiveCategory(id); setSearchQuery(''); focusSearch(); }} />
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           {stockMode && (
@@ -447,6 +447,7 @@ export default function CashierMenuPanel({ footer, menu, categories, selectedTab
             {filtered.length === 0 && (
               <div className="pointer-events-none absolute inset-x-0 top-1/2 text-center font-semibold text-slate-400">No items found</div>
             )}
+            {overlay?.({ cols, tileH })}
           </div>
           {footer}
           {softKeyboard && (

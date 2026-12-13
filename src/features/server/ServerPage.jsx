@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Combine, PackagePlus, Split } from 'lucide-react';
-import AddonModal from './components/AddonModal';
+import AddonGrid from './components/AddonGrid';
 import MergeOrdersModal from '../billing/components/MergeOrdersModal';
 import SplitBillModal from '../billing/components/SplitBillModal';
 import { useAuth } from '../../contexts/AuthContext';
@@ -20,7 +20,6 @@ import CartPanel from './components/CartPanel';
 import ConfirmDeleteModal from './components/ConfirmDeleteModal';
 import MenuPanel from './components/MenuPanel';
 import PriceEditModal from './components/PriceEditModal';
-import { statusOf } from './tableStatus';
 import TableManagement from './components/TableManagement';
 import OpenOrdersView from './components/OpenOrdersView';
 import { useFitViewport } from '../cashier/kiosk';
@@ -61,6 +60,7 @@ export default function ServerPage({ canPay = false }) {
   useStockoutToast();
 
   const [dialog, setDialog] = useState(null); // 'addon' | 'merge' | 'split'
+  useEffect(() => { setDialog(null); }, [view, activeOrderId]); // leaving the order closes the add-ons
 
   // Leaving the page must not leave a half-open order behind (the table lock is released by useTableLock).
   useEffect(() => () => reset(), [reset]);
@@ -93,17 +93,6 @@ export default function ServerPage({ canPay = false }) {
     },
     [user?.id, lockTable, openTable]
   );
-
-  const rowOf = (table) => {
-    const order = (activeOrdersQ.data ?? []).find((o) => o.table_id === table.id);
-    return { table, order, key: statusOf(table, order) };
-  };
-  // Free table: new order. Running table: cashier goes straight to payment, waiter straight to adding items.
-  const handleFloorTap = (table) => {
-    const { order, key } = rowOf(table);
-    if (key !== 'free' && canPay && order) handlePayOrder(order);
-    else handleTableClick(table);
-  };
 
   /** From the Open Orders panel: jump into a running order (table or takeaway). */
   const handleOpenOrder = async (order) => {
@@ -192,7 +181,7 @@ export default function ServerPage({ canPay = false }) {
   const action = 'flex h-14 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white text-base font-semibold text-slate-900 shadow-sm transition hover:border-slate-900 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40';
   const menuBar = (
     <div className="flex shrink-0 gap-2 border-t border-slate-200 bg-white p-2">
-      <button type="button" onClick={() => setDialog('addon')} className={action}><PackagePlus size={20} /> Add-on</button>
+      <button type="button" onClick={() => setDialog((d) => (d === 'addon' ? null : 'addon'))} aria-pressed={dialog === 'addon'} className={action}><PackagePlus size={20} /> Add-on</button>
       {canPay && <>
       <button type="button" disabled={!canMerge} onClick={() => setDialog('merge')} className={action}><Combine size={20} /> Merge table</button>
       <button type="button" disabled={!canSplit} onClick={() => setDialog('split')} className={action}><Split size={20} /> Split bill</button>
@@ -207,7 +196,7 @@ export default function ServerPage({ canPay = false }) {
         <TableManagement
           tables={tables}
           userId={user?.id}
-          onSelect={handleFloorTap}
+          onSelect={handleTableClick}
           takeawayOrders={takeawayOrders}
           onNewTakeaway={() => openTakeaway()}
           onOpenTakeaway={openTakeaway}
@@ -219,6 +208,8 @@ export default function ServerPage({ canPay = false }) {
         <div ref={fitRef} className="flex-1 flex overflow-hidden relative">
           <MenuPanel
             footer={menuBar}
+            overlay={dialog === 'addon' ? (size) => <AddonGrid {...size} sentItems={current?.items} onClose={() => setDialog(null)} /> : undefined}
+            onCloseOverlay={() => setDialog(null)}
             menu={menuQ.data}
             categories={categoriesQ.data}
             selectedTable={selectedTable}
@@ -255,7 +246,6 @@ export default function ServerPage({ canPay = false }) {
         </div>
       )}
 
-      {dialog === 'addon' && view === 'order' && <AddonModal sentItems={current?.items} onClose={() => setDialog(null)} />}
       {dialog === 'merge' && current && <MergeOrdersModal order={current} userId={user?.id} onClose={() => setDialog(null)} onMerged={() => setDialog(null)} />}
       {dialog === 'split' && current && <SplitBillModal order={current} onClose={() => setDialog(null)} onSplit={(id) => { setDialog(null); openBilling(id); }} />}
       <PriceEditModal orderId={activeOrderId} />
