@@ -205,7 +205,9 @@ export default function CashierMenuPanel({ footer, menu, categories, selectedTab
   const rowsFit = Math.max(1, Math.floor((availH + GAP) / (minH + GAP)));
   const tileH = Math.max(minH, Math.floor((availH - GAP * (rowsFit - 1)) / rowsFit));
 
-  const focusSearch = useCallback(() => inputRef.current?.focus({ preventScroll: true }), []);
+  // PCs and kiosks keep the cursor in the search box so typing / scanning works anywhere.
+  // On a phone that would pop the keyboard open on entering the screen and after every item tap, so it stays off there.
+  const focusSearch = useCallback(() => { if (!mobile) inputRef.current?.focus({ preventScroll: true }); }, [mobile]);
 
   useEffect(() => {
     focusSearch();
