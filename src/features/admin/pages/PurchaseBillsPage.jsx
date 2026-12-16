@@ -51,7 +51,7 @@ function BillForm({ onClose }) {
         </div>
 
         <div>
-          <p className="mb-2 text-base font-medium text-slate-700">Items</p>
+          <p className="mb-2 text-[15px] font-medium text-slate-700">Items</p>
           <div className="space-y-2">
             {lines.map((l, i) => (
               <div key={i} className="grid grid-cols-[1fr_auto] items-center gap-2 rounded-2xl border border-slate-200 p-3 md:grid-cols-[minmax(0,1fr)_6rem_6rem_6.5rem_auto] md:border-0 md:p-0">
@@ -121,7 +121,7 @@ export default function PurchaseBillsPage() {
     { key: 'supplier_name', label: 'Supplier' },
     { key: 'items', label: 'Items', align: 'right', render: (b) => b.items.length },
     { key: 'total', label: 'Total', align: 'right', render: (b) => <span className="font-semibold">{money(b.total)}</span> },
-    { key: 'status', label: 'Payment', render: (b) => <StatusPill tone={b.status === 'paid' ? 'success' : 'warn'}>{b.status === 'paid' ? 'Paid' : 'Unpaid'}</StatusPill> },
+    { key: 'status', label: 'Payment', mobile: 'badge', render: (b) => <StatusPill tone={b.status === 'paid' ? 'success' : 'warn'}>{b.status === 'paid' ? 'Paid' : 'Unpaid'}</StatusPill> },
     { key: '_a', label: '', align: 'right', render: (b) => (
       <div className="flex items-center justify-end gap-3">
         {b.status !== 'paid' && <ActionButton icon={CheckCircle2} label="Mark paid" tone="primary" onClick={() => markPaid.mutate({ id: b.id, payload: { status: 'paid' } })} />}
