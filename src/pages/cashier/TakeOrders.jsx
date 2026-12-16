@@ -439,13 +439,13 @@ export default function TakeOrders() {
                                                 <span className="font-bold text-sm text-slate-800">{item.quantity}x</span>
                                                 <span className={`text-sm ${item.status === 'cancelled' ? 'line-through' : 'text-slate-700'}`}>{item.item_name}</span>
                                                 {item.status !== 'cancelled' && (
-                                                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">
+                                                    <span className="text-xs font-bold uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">
                                                         {item.status}
                                                     </span>
                                                 )}
                                             </div>
                                             {item.special_instructions && (
-                                                <p className="text-[11px] text-danger/70 italic mt-0.5">* {item.special_instructions}</p>
+                                                <p className="text-xs text-danger/70 italic mt-0.5">* {item.special_instructions}</p>
                                             )}
                                         </div>
                                         <div className="flex items-center gap-3">
@@ -654,7 +654,7 @@ export default function TakeOrders() {
                                         )}
                                         {!item.is_available && (
                                             <div className="absolute inset-0 bg-white/60 flex items-center justify-center backdrop-blur-[1px]">
-                                                <span className="bg-danger text-white px-2 py-0.5 rounded-full text-[10px] font-bold">Out of Stock</span>
+                                                <span className="bg-danger text-white px-2 py-0.5 rounded-full text-xs font-bold">Out of Stock</span>
                                             </div>
                                         )}
                                     </div>
@@ -667,7 +667,7 @@ export default function TakeOrders() {
                                 </button>
                                 <button
                                     onClick={() => toggleStockOut(item.id)}
-                                    className={`py-1.5 text-[10px] font-bold border-t transition-colors ${item.is_available ? 'text-red-500 hover:bg-red-50 border-slate-100' : 'text-green-600 hover:bg-green-50 border-slate-100'}`}
+                                    className={`py-1.5 text-xs font-bold border-t transition-colors ${item.is_available ? 'text-red-500 hover:bg-red-50 border-slate-100' : 'text-green-600 hover:bg-green-50 border-slate-100'}`}
                                 >
                                     {item.is_available ? 'Mark Stock Out' : 'Restore Stock'}
                                 </button>
@@ -694,7 +694,7 @@ export default function TakeOrders() {
                         )}
                     </div>
                     {existingOrder && (
-                        <p className="text-[11px] text-slate-400 mt-0.5">Appending to #{existingOrder.order_number}</p>
+                        <p className="text-xs text-slate-400 mt-0.5">Appending to #{existingOrder.order_number}</p>
                     )}
                 </div>
 
@@ -706,7 +706,7 @@ export default function TakeOrders() {
                         <div className="border-b border-slate-100">
                             <div className="px-4 pt-3 pb-1 flex items-center gap-2">
                                 <span className="w-2 h-2 rounded-full bg-amber-400"></span>
-                                <h3 className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Kitchen Items</h3>
+                                <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Kitchen Items</h3>
                             </div>
                             <div className="px-3 pb-3 space-y-1">
                                 {existingOrder.items.filter(i => i.status !== 'cancelled').map(item => (
@@ -716,11 +716,11 @@ export default function TakeOrders() {
                                                 <span className="text-slate-400 mr-1">{item.quantity}×</span>{item.item_name}
                                             </p>
                                             {item.special_instructions && (
-                                                <p className="text-[10px] text-amber-600 italic mt-0.5">📝 {item.special_instructions}</p>
+                                                <p className="text-xs text-amber-600 italic mt-0.5">📝 {item.special_instructions}</p>
                                             )}
                                         </div>
                                         <div className="flex items-center gap-2 ml-2 shrink-0">
-                                            <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full uppercase ${
+                                            <span className={`text-xs font-bold px-1.5 py-0.5 rounded-full uppercase ${
                                                 item.status === 'preparing' ? 'bg-amber-100 text-amber-700' :
                                                 item.status === 'ready' ? 'bg-green-100 text-green-700 animate-pulse' :
                                                 'bg-slate-100 text-slate-500'
@@ -748,7 +748,7 @@ export default function TakeOrders() {
                             {existingOrder?.items?.length > 0 && (
                                 <div className="flex items-center gap-2 mb-2">
                                     <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-                                    <h3 className="text-[11px] font-bold text-primary uppercase tracking-wider">New Items</h3>
+                                    <h3 className="text-xs font-bold text-primary uppercase tracking-wider">New Items</h3>
                                 </div>
                             )}
                             <div className="space-y-2">
@@ -811,7 +811,7 @@ export default function TakeOrders() {
                                                                 : current ? `${current}, ${chip}` : chip;
                                                             updateCartNote(item.menu_item_id, updated);
                                                         }}
-                                                        className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border transition-all ${
+                                                        className={`text-xs font-semibold px-2 py-0.5 rounded-full border transition-all ${
                                                             item.special_instructions.includes(chip)
                                                                 ? 'bg-primary/10 border-primary/40 text-primary'
                                                                 : 'bg-white border-slate-200 text-slate-500 hover:border-primary/40 hover:text-primary'
@@ -877,12 +877,12 @@ export default function TakeOrders() {
                 `}>
                                     {/* Status badges */}
                                     {isLockedByOther && (
-                                        <div className="absolute top-2 left-2 flex items-center gap-1 bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full z-10 shadow">
+                                        <div className="absolute top-2 left-2 flex items-center gap-1 bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full z-10 shadow">
                                             <Lock size={9} /> {table.locked_by_name?.split(' ')[0]}
                                         </div>
                                     )}
                                     {isLockedBySelf && (
-                                        <div className="absolute top-2 left-2 flex items-center gap-1 bg-emerald-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full z-10 shadow">
+                                        <div className="absolute top-2 left-2 flex items-center gap-1 bg-emerald-500 text-white text-xs font-bold px-2 py-0.5 rounded-full z-10 shadow">
                                             <Unlock size={9} /> You
                                         </div>
                                     )}
@@ -906,14 +906,14 @@ export default function TakeOrders() {
                                         <p className={`font-black text-lg leading-none ${
                                             isOccupied && !isLockedByOther ? 'text-primary' : 'text-slate-800'
                                         }`}>{table.table_no}</p>
-                                        <p className="text-[11px] text-slate-400 mt-0.5">{table.capacity} Pax</p>
+                                        <p className="text-xs text-slate-400 mt-0.5">{table.capacity} Pax</p>
                                         {isOccupied && !isLockedByOther && (
-                                            <span className="inline-flex items-center gap-1 mt-1.5 text-[9px] bg-primary text-white font-bold px-2 py-0.5 rounded-full">
+                                            <span className="inline-flex items-center gap-1 mt-1.5 text-xs bg-primary text-white font-bold px-2 py-0.5 rounded-full">
                                                 Occupied
                                             </span>
                                         )}
                                         {isLockedByOther && (
-                                            <span className="inline-flex items-center gap-1 mt-1.5 text-[9px] bg-red-100 text-red-600 font-bold px-2 py-0.5 rounded-full">
+                                            <span className="inline-flex items-center gap-1 mt-1.5 text-xs bg-red-100 text-red-600 font-bold px-2 py-0.5 rounded-full">
                                                 <Lock size={8} /> Locked
                                             </span>
                                         )}
@@ -992,7 +992,7 @@ export default function TakeOrders() {
                                 <div>
                                     <div className="flex items-center justify-between mb-2">
                                         <h3 className="font-bold text-lg text-slate-800 line-clamp-1 flex-1 pr-2">#{order.order_number}</h3>
-                                        <span className="bg-emerald-100 text-emerald-700 text-[9px] font-bold px-1.5 py-0.5 rounded-full uppercase shrink-0">
+                                        <span className="bg-emerald-100 text-emerald-700 text-xs font-bold px-1.5 py-0.5 rounded-full uppercase shrink-0">
                                             {order.status}
                                         </span>
                                     </div>
@@ -1000,7 +1000,7 @@ export default function TakeOrders() {
                                         {order.items?.length || 0} items
                                     </p>
                                 </div>
-                                <div className="text-[11px] font-bold text-emerald-600 flex items-center gap-1">
+                                <div className="text-xs font-bold text-emerald-600 flex items-center gap-1">
                                     <Plus size={12} /> Add more items
                                 </div>
                             </button>
@@ -1041,7 +1041,7 @@ export default function TakeOrders() {
                                         <h3 className="font-bold text-slate-800 text-lg flex items-center gap-2 flex-wrap">
                                             {order.table_no ? `Table ${order.table_no}` : 'Takeaway'}
                                             {locked && (
-                                                <span className="flex items-center gap-1 text-[10px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full">
+                                                <span className="flex items-center gap-1 text-xs font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full">
                                                     <Lock size={10} /> {table.locked_by_name?.split(' ')[0] || 'Waiter'}
                                                 </span>
                                             )}

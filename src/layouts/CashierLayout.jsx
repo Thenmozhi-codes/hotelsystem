@@ -25,7 +25,7 @@ function Tile({ label, Icon, active, hint, onClick, disabled, danger }) {
     >
       <Icon size={20} strokeWidth={2} className={active ? 'text-accent' : ''} />
       <span className="text-xs font-semibold leading-none">{label}</span>
-      {hint && <span className={`absolute right-1.5 top-1 hidden text-[10px] font-semibold lg:block ${active ? 'text-white/50' : 'text-slate-300'}`}>{hint}</span>}
+      {hint && <span className={`absolute right-1.5 top-1 hidden text-xs font-semibold lg:block ${active ? 'text-white/50' : 'text-slate-300'}`}>{hint}</span>}
     </button>
   );
 }
@@ -67,7 +67,7 @@ export default function CashierLayout() {
   }, [go]);
 
   return (
-    <div className="flex h-screen w-full flex-col overflow-hidden bg-slate-50">
+    <div className="flex h-dvh w-full flex-col overflow-hidden bg-slate-50">
       {/* Hidden while an order is being taken, so the menu gets the full height (same as the waiter screen). */}
       {!(isOrder && cashierView === 'order') && <CashierHeader pageTitle={!isOrder ? title : ''} showClock={!isOrder} />}
 

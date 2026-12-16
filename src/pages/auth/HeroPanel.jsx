@@ -57,7 +57,7 @@ export default function HeroPanel() {
           </div>
           <div>
             <p className="font-display text-xl font-semibold leading-tight">{BRAND.name}</p>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-accent/80">Point of Sale</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-accent/80">Point of Sale</p>
           </div>
         </div>
 
@@ -77,7 +77,7 @@ export default function HeroPanel() {
           </FloatingCard>
 
           <FloatingCard className="-left-8 bottom-10" delay={1.6}>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-accent">Paid · UPI</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-accent">Paid · UPI</p>
             <p className="font-display text-2xl font-semibold leading-tight">₹1,240.00</p>
           </FloatingCard>
         </div>

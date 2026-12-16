@@ -63,7 +63,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center bg-slate-50 text-primary">Loading...</div>;
+    return <div className="min-h-dvh flex items-center justify-center bg-slate-50 text-primary">Loading...</div>;
   }
 
   return (

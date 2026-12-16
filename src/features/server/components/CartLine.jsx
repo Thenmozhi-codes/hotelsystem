@@ -26,7 +26,7 @@ function CartLine({ item }) {
   return (
     <div style={{ height: SERVER_ROW_H }} className="flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2 shadow-xs">
       <h4
-        className="min-w-0 flex-1 text-[15px] font-bold leading-tight text-slate-900 line-clamp-2"
+        className="min-w-0 flex-1 text-base font-bold leading-tight text-slate-900 line-clamp-2"
         title={hasNote ? `${item.item_name} — ${item.special_instructions}` : item.item_name}
       >
         {item.item_name}
@@ -39,7 +39,7 @@ function CartLine({ item }) {
         <button type="button" aria-label="Increase quantity" onClick={() => changeQuantity(id, 1)} className={`${stepBtn} hover:bg-success/10 hover:text-success`}><Plus size={16} /></button>
       </div>
 
-      <span className="w-[3.75rem] shrink-0 text-right text-[15px] font-extrabold tabular-nums text-slate-900">{rupees(item.price * item.quantity)}</span>
+      <span className="w-[3.75rem] shrink-0 text-right text-base font-extrabold tabular-nums text-slate-900">{rupees(item.price * item.quantity)}</span>
 
       {item.quantity > 1 && (
         <button type="button" onClick={() => splitLine(id)} title="Split one to give a separate note" aria-label="Split one" className={`${iconBtn} bg-slate-100 text-slate-600 hover:bg-slate-200`}>

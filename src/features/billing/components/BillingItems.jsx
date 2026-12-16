@@ -15,14 +15,14 @@ export default function BillingItems({ items, locked, onEditItem, onDelete }) {
             <div key={item.id} className={`flex items-center gap-3 py-2.5 ${cancelled ? 'opacity-40' : ''}`}>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-2">
-                  <span className="text-[15px] font-semibold tabular-nums text-slate-900">{item.quantity}x</span>
-                  <span className={`text-[15px] ${cancelled ? 'line-through' : 'text-slate-800'}`}>{item.item_name}</span>
+                  <span className="text-base font-semibold tabular-nums text-slate-900">{item.quantity}x</span>
+                  <span className={`text-base ${cancelled ? 'line-through' : 'text-slate-800'}`}>{item.item_name}</span>
                   {!cancelled && <span className="text-xs font-medium capitalize text-slate-500">· {item.status}</span>}
                 </div>
                 {item.special_instructions && (
                   <p className="mt-0.5 text-xs text-danger/80">* {item.special_instructions}</p>
                 )}
-                <p className="text-[13px] tabular-nums text-slate-500">{item.quantity} × ₹{parseFloat(item.unit_price).toFixed(2)}</p>
+                <p className="text-sm tabular-nums text-slate-500">{item.quantity} × ₹{parseFloat(item.unit_price).toFixed(2)}</p>
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
                 <span className="text-sm font-semibold tabular-nums text-slate-900">

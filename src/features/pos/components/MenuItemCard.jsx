@@ -62,7 +62,7 @@ const MenuItemCard = memo(function MenuItemCard({ item, mode, onToggleStock }) {
           <h4 className="line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-snug text-slate-900">{item.item_name}</h4>
           <div className="flex items-baseline gap-2 pr-8">
             <span className="text-base font-bold text-primary">{formatPriceShort(getUnitPrice(item, mode))}</span>
-            {item.item_code && <span className="font-mono text-[11px] text-slate-400">{item.item_code}</span>}
+            {item.item_code && <span className="font-mono text-xs text-slate-400">{item.item_code}</span>}
           </div>
         </div>
       </button>

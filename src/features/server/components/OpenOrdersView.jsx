@@ -27,25 +27,25 @@ export default function OpenOrdersView({ orders, tables, onOpen, onPay }) {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden bg-[#fbfaf8]">
-      <div className="flex shrink-0 items-center gap-2 px-4 pt-3 sm:px-6">
+      <div className="flex shrink-0 items-center gap-2 overflow-x-auto px-3 pt-3 sm:px-6 [scrollbar-width:none]">
         {TABS.map(([id, label]) => (
           <button
             key={id}
             type="button"
             aria-pressed={tab === id}
             onClick={() => setTab(id)}
-            className={`flex h-12 cursor-pointer items-center gap-2.5 rounded-lg border px-4 text-base font-semibold transition-colors active:scale-[0.97] ${tab === id ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}
+            className={`flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-semibold md:h-12 md:gap-2.5 md:rounded-lg md:text-base transition-colors active:scale-[0.97] ${tab === id ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}
           >
             {label} <span className="tabular-nums opacity-60">{count(id)}</span>
           </button>
         ))}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-3 sm:px-6 [scrollbar-width:thin]">
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-3 sm:px-6 [scrollbar-width:thin]">
         {rows.length === 0 ? (
           <p className="py-16 text-center text-lg text-slate-400">No open orders.</p>
         ) : (
-          <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${onPay ? '24rem' : '17rem'}, 1fr))` }}>
+          <div className="grid gap-3 md:gap-4" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${onPay ? '24rem' : '17rem'}), 1fr))` }}>
             {rows.map((o) => {
               const takeaway = o.order_type === 'takeaway';
               const amount = Number(o.grand_total || o.total_amount || o.subtotal || 0);
@@ -57,21 +57,21 @@ export default function OpenOrdersView({ orders, tables, onOpen, onPay }) {
               return (
                 <div
                   key={o.id}
-                  className={`relative flex min-h-[7.5rem] items-stretch overflow-hidden rounded-2xl border-2 text-left transition-colors ${takeaway ? 'border-emerald-200 bg-emerald-50/60 active:bg-emerald-50' : 'border-st-occupied/40 bg-st-occupied-soft active:brightness-[0.98]'}`}
+                  className={`relative flex min-h-[5.75rem] items-stretch overflow-hidden rounded-2xl border-2 text-left md:min-h-[7.5rem] transition-colors ${takeaway ? 'border-emerald-200 bg-emerald-50/60 active:bg-emerald-50' : 'border-st-occupied/40 bg-st-occupied-soft active:brightness-[0.98]'}`}
                 >
-                  <button type="button" onClick={() => onOpen(o)} className="flex min-w-0 flex-1 cursor-pointer items-center gap-4 p-4 text-left active:scale-[0.99]">
-                    <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-white ${takeaway ? 'bg-emerald-600' : 'bg-st-occupied'}`}><Icon size={26} /></span>
+                  <button type="button" onClick={() => onOpen(o)} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 p-3 text-left active:scale-[0.99] md:gap-4 md:p-4">
+                    <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white md:h-14 md:w-14 ${takeaway ? 'bg-emerald-600' : 'bg-st-occupied'}`}><Icon size={26} /></span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xl font-bold text-slate-900">{takeaway ? `Takeaway ${tokenOf(o) ?? `#${o.order_number}`}` : `Table ${tableNo[o.table_id] ?? '?'}`}</span>
+                      <span className="block truncate text-lg font-bold text-slate-900 md:text-xl">{takeaway ? `Takeaway ${tokenOf(o) ?? `#${o.order_number}`}` : `Table ${tableNo[o.table_id] ?? '?'}`}</span>
                       <span className="mt-0.5 block text-sm font-semibold capitalize text-slate-500">{o.status} · {n} {n === 1 ? 'item' : 'items'}</span>
                     </span>
-                    <span className="text-right">
-                      <span className="block text-xl font-bold tabular-nums text-slate-900">{amount ? `₹${amount.toLocaleString('en-IN')}` : '—'}</span>
+                    <span className="shrink-0 text-right">
+                      <span className="block text-lg font-bold tabular-nums text-slate-900 md:text-xl">{amount ? `₹${amount.toLocaleString('en-IN')}` : '—'}</span>
                       {o.created_at && <span className={`mt-0.5 flex items-center justify-end gap-1 text-sm font-semibold tabular-nums ${tone}`}><Clock size={14} />{formatClock(ms)}</span>}
                     </span>
                   </button>
                   {onPay && (
-                    <button type="button" onClick={() => onPay(o)} aria-label="Payment" className="flex w-20 shrink-0 cursor-pointer flex-col items-center justify-center gap-1 border-l-2 border-black/10 bg-slate-900 text-sm font-bold text-white active:bg-slate-700">
+                    <button type="button" onClick={() => onPay(o)} aria-label="Payment" className="flex w-16 shrink-0 cursor-pointer flex-col md:w-20 items-center justify-center gap-1 border-l-2 border-black/10 bg-slate-900 text-sm font-bold text-white active:bg-slate-700">
                       <Banknote size={24} /> Pay
                     </button>
                   )}

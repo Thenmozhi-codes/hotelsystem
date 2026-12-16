@@ -10,6 +10,7 @@ import { filterMenu, getUnitPrice } from '../../menu/utils';
 import FoodTypeMark from '../../pos/components/FoodTypeMark';
 import { formatPriceShort, quickAddTarget, rankMenuMatches } from '../../pos/utils';
 import { clamp, useElementSize, useTapToConfirm } from '../kiosk';
+import { useIsMobile } from '../../../shared/hooks/useMedia';
 import { useCashierStore } from '../store';
 import { confirmStockToggle } from './confirmStockToggle';
 
@@ -20,9 +21,6 @@ const TILE_MIN_W = 160;
 const TILE_MIN_H = 104;
 const TILE_MIN_H_COMPACT = 64;
 const GAP = 8;
-
-// Left category rail
-const CAT_H = 60;
 
 /**
  * Quick add without a popup: show ALL items in the tile grid, clear the search and put the cursor in the search box,
@@ -132,7 +130,7 @@ function CategoryRail({ categories, menu, activeCategory, onSelect }) {
   }, [menu]);
 
   return (
-    <nav className="flex w-28 shrink-0 flex-col gap-1.5 overflow-y-auto border-r border-slate-200 bg-white p-2 xl:w-36">
+    <nav className="flex shrink-0 gap-1.5 overflow-x-auto border-b border-slate-200 bg-white p-2 [scrollbar-width:none] md:w-28 md:flex-col md:overflow-y-auto md:overflow-x-hidden md:border-b-0 md:border-r xl:w-36">
       {categories.map((cat) => {
         const active = activeCategory === cat.id;
         const count = cat.id === 'all' ? menu.length : cat.count ?? counts.get(cat.id) ?? 0;
@@ -141,12 +139,11 @@ function CategoryRail({ categories, menu, activeCategory, onSelect }) {
             key={cat.id}
             type="button"
             onClick={() => onSelect(cat.id)}
-            style={{ height: CAT_H }}
-            className={`flex shrink-0 cursor-pointer flex-col items-center justify-center rounded-lg border px-1 text-center transition-colors active:scale-95 ${
-              active ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            className={`flex h-10 shrink-0 cursor-pointer flex-row items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-center transition-colors active:scale-95 md:h-15 md:flex-col md:gap-0 md:whitespace-normal md:rounded-lg md:px-1 ${
+              active ? 'border-slate-900 bg-slate-900 text-white shadow-md md:shadow-none' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
             }`}
           >
-            <span className="line-clamp-2 text-sm font-semibold leading-tight">{cat.name}</span>
+            <span className="text-sm font-semibold leading-tight md:line-clamp-2">{cat.name}</span>
             <span className={`text-xs font-medium ${active ? 'text-white/60' : 'text-slate-400'}`}>{count}</span>
           </button>
         );
@@ -188,6 +185,7 @@ export default function CashierMenuPanel({ footer, menu, categories, selectedTab
     return [first, { id: 'popular', name: 'Popular', count: popular.length }, ...rest];
   }, [categories, popular.length]);
   const [softKeyboard, setSoftKeyboard] = useState(false); // app keyboard is device-independent
+  const mobile = useIsMobile(); // phones use their own keyboard, so the on-screen one is off
 
   const parsed = useMemo(() => parseSearch(searchQuery), [searchQuery]);
   const term = parsed.term.trim();
@@ -304,6 +302,7 @@ export default function CashierMenuPanel({ footer, menu, categories, selectedTab
 
   // The app keyboard is rendered in the page, so it works consistently on touch screens, desktops and kiosks.
   const handleSearchPointerDown = () => {
+    if (mobile) return;
     setSoftKeyboard(true);
     inputRef.current?.focus({ preventScroll: true });
   };
@@ -347,8 +346,8 @@ export default function CashierMenuPanel({ footer, menu, categories, selectedTab
           {navButtons.map((btn) => <NavButton key={btn.id} {...btn} />)}
         </div>}
 
-        <div className="flex items-center gap-2">
-          <div className="relative min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-0 basis-full md:basis-0 md:flex-1">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
             <input
               ref={inputRef}
@@ -356,13 +355,13 @@ export default function CashierMenuPanel({ footer, menu, categories, selectedTab
               type="text"
               autoComplete="off"
               spellCheck={false}
-              inputMode="none"
+              inputMode={mobile ? 'search' : 'none'}
               placeholder="Search name or code…"
               value={searchQuery}
               onChange={(e) => { onCloseOverlay?.(); setSearchQuery(e.target.value); }}
               onKeyDown={handleSearchKeyDown}
               onPointerDown={handleSearchPointerDown}
-              className="h-12 w-full rounded-lg border border-slate-200 bg-slate-50 pl-10 pr-28 text-base font-medium outline-none transition placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:ring-2 focus:ring-accent/30"
+              className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-24 md:h-12 md:rounded-lg md:pr-28 text-base font-medium outline-none transition placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:ring-2 focus:ring-accent/30"
             />
             <div className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-1">
               {parsed.qty > 1 && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-slate-900">×{parsed.qty}</span>}
@@ -386,17 +385,17 @@ export default function CashierMenuPanel({ footer, menu, categories, selectedTab
                 title="On-screen keyboard"
                 onPointerDown={(event) => event.preventDefault()}
                 onClick={() => { setSoftKeyboard((shown) => !shown); inputRef.current?.focus({ preventScroll: true }); }}
-                className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border transition-colors ${softKeyboard ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 bg-white text-slate-700 shadow-sm hover:bg-slate-100'}`}
+                className={`hidden h-10 w-10 cursor-pointer items-center justify-center rounded-lg border transition-colors md:flex ${softKeyboard ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 bg-white text-slate-700 shadow-sm hover:bg-slate-100'}`}
               >
                 <Keyboard size={21} />
               </button>
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
-            <div className="flex h-12 overflow-hidden rounded-lg border border-slate-200 bg-white" role="group" aria-label="Veg filter">
+          <div className="flex w-full shrink-0 items-center gap-2 md:w-auto">
+            <div className="flex h-10 flex-1 overflow-hidden rounded-xl border border-slate-200 bg-white md:h-12 md:flex-none md:rounded-lg" role="group" aria-label="Veg filter">
               {[['all', 'All'], ['veg', 'Veg'], ['non_veg', 'Non-veg']].map(([id, label]) => (
-                <button key={id} type="button" onClick={() => setDiet(id)} className={`cursor-pointer px-3 text-sm font-semibold ${diet === id ? (id === 'veg' ? 'bg-green-600 text-white' : id === 'non_veg' ? 'bg-red-600 text-white' : 'bg-slate-900 text-white') : 'text-slate-600 hover:bg-slate-50'}`}>{label}</button>
+                <button key={id} type="button" onClick={() => setDiet(id)} className={`flex-1 cursor-pointer px-3 text-sm font-semibold ${diet === id ? (id === 'veg' ? 'bg-green-600 text-white' : id === 'non_veg' ? 'bg-red-600 text-white' : 'bg-slate-900 text-white') : 'text-slate-600 hover:bg-slate-50'}`}>{label}</button>
               ))}
             </div>
             {!slimNav && <button type="button" aria-label={compact ? 'Show photos' : 'Compact tiles'} title={compact ? 'Show photos' : 'Compact tiles'} onClick={() => { const next = !compact; setCompact(next); writePref('pos.menuCompact', next ? '1' : '0'); }} className={`flex h-12 w-12 cursor-pointer items-center justify-center rounded-lg border ${compact ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700'}`}>
@@ -413,7 +412,7 @@ export default function CashierMenuPanel({ footer, menu, categories, selectedTab
               </button>
             )}
             {slimNav && actions.filter((a) => !a.hidden).map(({ id, label, Icon, title, onClick }) => (
-              <button key={id} type="button" title={title} onClick={() => { onClick(); focusSearch(); }} className="flex h-12 cursor-pointer items-center gap-2 rounded-lg bg-slate-900 px-4 text-base font-semibold text-white active:scale-95">
+              <button key={id} type="button" title={title} onClick={() => { onClick(); focusSearch(); }} className="hidden h-12 cursor-pointer items-center gap-2 rounded-lg bg-slate-900 px-4 text-base font-semibold text-white active:scale-95 md:flex">
                 <Icon size={18} /> {label}
               </button>
             ))}
@@ -423,7 +422,7 @@ export default function CashierMenuPanel({ footer, menu, categories, selectedTab
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <CategoryRail categories={railCategories} menu={menu} activeCategory={activeCategory} onSelect={(id) => { onCloseOverlay?.(); setActiveCategory(id); setSearchQuery(''); focusSearch(); }} />
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">

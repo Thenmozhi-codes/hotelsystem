@@ -47,7 +47,7 @@ export default function DashboardLayout() {
   const roleLabel = user?.roleName === 'admin' ? 'Admin' : 'Cashier';
 
   return (
-    <div className="h-screen w-full overflow-hidden bg-slate-50 flex">
+    <div className="h-dvh w-full overflow-hidden bg-slate-50 flex">
       {/* The take-order route is a dedicated kiosk workspace. */}
       {!isKioskOrder && isSidebarOpen && (
         <div 

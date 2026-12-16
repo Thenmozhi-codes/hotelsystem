@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
-import { LogOut, Wifi, WifiOff, BellRing, ChefHat, Computer, X, CheckCircle2 } from 'lucide-react';
+import { LogOut, Wifi, WifiOff, BellRing, ChefHat, Computer, Search, X, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatDistanceToNow } from 'date-fns';
 import bellAudio from '../assets/audio/bell.wav';
@@ -25,7 +25,12 @@ export default function POSLayout({ roleType }) {
   // The cashier gets the waiter's screens (same header, dock and colours); the extras are added by ServerPage / ServerDock.
   const isServer = roleType === 'server' || roleType === 'cashier';
   const serverView = useServerStore((st) => st.view);
+  const serverMode = useServerStore((st) => st.mode);
+  const tableQuery = useServerStore((st) => st.tableQuery);
+  const setTableQuery = useServerStore((st) => st.setTableQuery);
   const { pathname } = useLocation();
+  // Phones: on the Tables screen the header IS the search bar (no title, no clock), so the tables get more room.
+  const showSearch = isServer && serverView === 'tables' && serverMode === 'dinein' && pathname !== '/cashier/history';
 
   // Maroon colour theme for the server POS only (see index.css).
   useEffect(() => {
@@ -120,19 +125,28 @@ export default function POSLayout({ roleType }) {
   };
 
   return (
-    <div className="h-screen bg-slate-100 flex flex-col overflow-hidden">
+    <div className="h-dvh bg-slate-100 flex flex-col overflow-hidden">
       {/* Top Navbar (hidden on the waiter's Take Order screen so the menu gets the full height) */}
       {!(isServer && serverView === 'order') && (
-      <header className={`flex items-center justify-between gap-2 px-3 sm:px-4 lg:px-6 shrink-0 z-20 ${isServer ? 'h-20 bg-white text-slate-900 border-b border-slate-200' : 'h-12 bg-slate-900 text-white border-b border-white/10'}`}>
+      <header className={`flex items-center justify-between gap-2 px-3 sm:px-4 lg:px-6 shrink-0 z-20 ${isServer ? 'h-14 bg-white text-slate-900 border-b border-slate-200 md:h-20' : 'h-12 bg-slate-900 text-white border-b border-white/10'}`}>
         {isServer ? (
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="h-11 w-1 shrink-0 rounded-full bg-orange-600" />
+          <>
+          {showSearch && (
+            <label className="flex h-10 min-w-0 flex-1 items-center rounded-xl border border-slate-200 bg-slate-50 px-3 transition focus-within:border-slate-900 focus-within:bg-white focus-within:ring-2 focus-within:ring-accent/30 md:hidden">
+              <Search size={18} className="mr-2 shrink-0 text-slate-400" />
+              <input value={tableQuery} onChange={(e) => setTableQuery(e.target.value)} placeholder="Search table…" className="min-w-0 flex-1 bg-transparent text-base font-medium text-slate-800 outline-none placeholder:text-slate-400" />
+              {tableQuery && <button type="button" aria-label="Clear search" onClick={() => setTableQuery('')} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 active:bg-slate-200"><X size={15} /></button>}
+            </label>
+          )}
+          <div className={`min-w-0 items-center gap-3 ${showSearch ? 'hidden md:flex' : 'flex'}`}>
+            <span className="h-7 w-1 shrink-0 rounded-full bg-orange-600 md:h-11" />
             <div className="min-w-0">
-            <h1 className="truncate text-2xl font-extrabold leading-tight text-slate-900 sm:text-[28px]">
+            <h1 className="truncate text-lg font-extrabold leading-tight text-slate-900 sm:text-[28px]">
               {pathname === '/cashier/history' ? 'History' : serverView === 'tables' ? 'Table Management' : serverView === 'orders' ? 'Open Orders' : serverView === 'billing' ? 'Payment' : 'Take Order'}
             </h1>
             </div>
           </div>
+          </>
         ) : (
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2 text-white font-display font-semibold text-sm">
@@ -155,7 +169,7 @@ export default function POSLayout({ roleType }) {
         )}
 
         <div className="flex items-center gap-3 sm:gap-4">
-          {(isServer || roleType === 'kitchen') && <KioskClock compact={!isServer} />}
+          {(isServer || roleType === 'kitchen') && <span className={isServer ? 'hidden sm:block' : undefined}><KioskClock compact={!isServer} /></span>}
           {/* Notification Center: the bell opens a full page (see below) */}
           <button
             type="button"
@@ -164,7 +178,7 @@ export default function POSLayout({ roleType }) {
               markAllRead();
             }}
             aria-label="Notifications"
-            className={`relative flex items-center justify-center transition-colors rounded-full ${isServer ? 'h-[var(--tap)] w-[var(--tap)]' : 'h-9 w-9'} ${isServer ? 'border border-slate-200 bg-white text-slate-600 shadow-sm active:text-orange-600' : 'text-white/80 bg-white/10 active:text-white active:bg-white/20'}`}
+            className={`relative flex items-center justify-center transition-colors rounded-full ${isServer ? 'h-10 w-10 md:h-[var(--tap)] md:w-[var(--tap)]' : 'h-9 w-9'} ${isServer ? 'border border-slate-200 bg-white text-slate-600 shadow-sm active:text-orange-600' : 'text-white/80 bg-white/10 active:text-white active:bg-white/20'}`}
           >
             <BellRing size={isServer ? 22 : 17} />
             {unreadCount > 0 && (
@@ -176,7 +190,7 @@ export default function POSLayout({ roleType }) {
 
           {isServer ? (
             <div className="flex items-center gap-3 py-1 pl-1 pr-2">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-orange-500 to-orange-600 text-sm font-extrabold text-white shadow-md shadow-orange-500/30">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-orange-500 to-orange-600 text-sm font-extrabold md:h-11 md:w-11 text-white shadow-md shadow-orange-500/30">
                 {initials(user?.fullName)}
               </span>
               <span className="hidden text-left sm:block">

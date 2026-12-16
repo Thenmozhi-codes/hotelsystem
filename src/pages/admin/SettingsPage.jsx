@@ -199,7 +199,7 @@ export default function SettingsPage() {
                       <td className="px-6 py-4">
                         <div className="flex flex-wrap gap-1">
                           {printer.categories?.map(c => (
-                            <span key={c.id} className="text-[10px] bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200">
+                            <span key={c.id} className="text-xs bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200">
                               {c.name}
                             </span>
                           ))}

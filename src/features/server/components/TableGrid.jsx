@@ -1,8 +1,10 @@
 import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Clock, Fan, LayoutGrid, Leaf, Lock, Search, Snowflake, UtensilsCrossed } from 'lucide-react';
+import { Clock, Fan, LayoutGrid, Leaf, Lock, Search, Snowflake, Users, UtensilsCrossed } from 'lucide-react';
 import { useNow } from '../../../shared/hooks/useNow';
-import { formatClock, STATUS } from '../tableStatus';
+import { useIsMobile } from '../../../shared/hooks/useMedia';
+import { formatClock, STATUS, STATUS_ORDER } from '../tableStatus';
 import StatusStrip from './StatusStrip';
+import { useServerStore } from '../store';
 
 const ZONE_ICONS = {
   'AC Hall': Snowflake,
@@ -135,6 +137,120 @@ const TableCard = memo(function TableCard({ row, userId, onSelect }) {
   );
 });
 
+
+/** Phone version of a table: flat and clean. Free = white (number, seats). Busy = soft tint (number, amount, timer). 45 min+ turns red. */
+const MobileTableCard = memo(function MobileTableCard({ row, userId, onSelect }) {
+  const { table, order, key } = row;
+  const s = STATUS[key];
+  const locked = table.is_locked && table.lock_holder_id !== userId;
+  const busy = key !== 'free';
+  const now = useNow(1000);
+  const ms = order?.created_at ? now - new Date(order.created_at).getTime() : null;
+  const mins = ms == null ? 0 : ms / 60000;
+  const late = busy && mins >= LATE_MIN;
+  const warn = busy && !late && mins >= WARN_MIN;
+  const amount = Number(order?.grand_total || order?.total_amount || order?.subtotal || 0);
+
+  const look = late
+    ? 'border-danger/50 bg-red-50'
+    : busy
+      ? `${s.card}`
+      : 'border-slate-200 bg-white';
+  const dot = late ? 'bg-danger' : busy ? s.dot : 'bg-st-free';
+  const timerTone = late ? 'text-danger' : warn ? 'text-st-occupied' : 'text-slate-500';
+
+  return (
+    <button
+      type="button"
+      disabled={!table.is_active || locked}
+      onClick={() => onSelect(table)}
+      aria-label={`${table.table_no}, ${s.label}${late ? ', waiting long' : ''}`}
+      className={`relative flex min-h-[6rem] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border px-2 py-3 text-center transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 ${look}`}
+    >
+      <span aria-hidden="true" className={`absolute right-3 top-3 h-2 w-2 rounded-full ${dot}`} />
+
+      <span className={`text-2xl leading-none tracking-tight ${busy ? 'font-extrabold text-slate-900' : 'font-bold text-slate-700'}`}>{table.table_no}</span>
+
+      {busy && amount > 0 ? (
+        <span className="text-[15px] font-bold tabular-nums leading-none text-slate-900">₹{amount.toLocaleString('en-IN')}</span>
+      ) : (
+        <span className="flex items-center gap-1.5 text-sm font-medium text-slate-400">
+          <Users size={14} aria-hidden="true" />{table.capacity != null ? `${table.capacity} Pax` : '—'}
+        </span>
+      )}
+
+      {locked ? (
+        <span className="flex items-center gap-1 text-xs font-semibold text-slate-500"><Lock size={12} />{table.locked_by_name?.split(' ')[0]}</span>
+      ) : busy && ms != null ? (
+        <span className={`inline-flex items-center gap-1 text-xs font-semibold tabular-nums ${timerTone}`}>
+          <Clock size={12} aria-hidden="true" />{formatClock(ms)}
+        </span>
+      ) : null}
+    </button>
+  );
+});
+
+/** Phone version of the whole screen: status chips, zone chips, then two columns of tables. (Search is in the header.) */
+function MobileTables({ rows, matching, floors, activeFloor, onZone, shown, status, setStatus, filtering, userId, onSelect }) {
+  const count = (k) => rows.filter((r) => r.key === k).length;
+  const chip = 'flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition active:scale-95';
+  const floorOf = (r) => r.table.floor || 'Other';
+
+  return (
+    <>
+      <div className="shrink-0 space-y-2 bg-gradient-to-b from-white to-[#fbfaf8] px-3 pb-2.5 pt-2.5">
+        <nav aria-label="Zones" className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-0.5 [scrollbar-width:none]">
+          {floors.map((z) => {
+            const Icon = ZONE_ICONS[z] || LayoutGrid;
+            const on = z === activeFloor;
+            return (
+              <button
+                key={z}
+                type="button"
+                aria-pressed={on}
+                onClick={() => onZone(z)}
+                className={`flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-3.5 text-sm font-semibold transition active:scale-95 ${on ? 'border-transparent bg-primary text-white' : 'border-slate-200 bg-white text-slate-700'}`}
+              >
+                <Icon size={16} aria-hidden="true" className={on ? 'text-white' : 'text-slate-400'} />
+                {z}
+                {filtering && <span className={`rounded-full px-1.5 text-xs tabular-nums ${on ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500'}`}>{matching.filter((r) => floorOf(r) === z).length}</span>}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Status filter: tap a chip to filter, tap it again to clear (no "All" chip needed). */}
+        <div role="group" aria-label="Filter tables by status" className="-mx-3 flex items-center gap-1.5 overflow-x-auto px-3 [scrollbar-width:none]">
+          <span className="mr-1 shrink-0 text-xs font-semibold text-slate-400">{rows.length} tables</span>
+          {STATUS_ORDER.map((k) => {
+            const n = count(k);
+            const on = status === k;
+            if (n === 0 && !on) return null;
+            return (
+              <button key={k} type="button" aria-pressed={on} onClick={() => setStatus(on ? 'all' : k)} className={`${chip} ${on ? 'border-slate-900 bg-slate-900 text-white' : 'border-transparent bg-slate-100 text-slate-600'}`}>
+                <span className={`h-2 w-2 rounded-full ${STATUS[k].dot} ${k === 'ready' ? 'animate-pulse' : ''}`} />
+                {STATUS[k].label} <span className="tabular-nums opacity-70">{n}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <section aria-label={activeFloor} className="min-h-0 flex-1 touch-scroll px-3 pb-5 pt-2.5">
+        {shown.length > 0 ? (
+          <div className="grid grid-cols-2 gap-2.5">
+            {shown.map((row) => <MobileTableCard key={row.table.id} row={row} userId={userId} onSelect={onSelect} />)}
+          </div>
+        ) : (
+          <p className="px-4 py-14 text-center text-sm text-slate-400">
+            {filtering ? `No tables match in ${activeFloor}. Try another zone, or clear the search or status filter.` : `No tables in ${activeFloor}.`}
+          </p>
+        )}
+      </section>
+    </>
+  );
+}
+
 /** One zone in the left rail: name, free/busy counts and a small busy-share bar. */
 function ZoneButton({ floor, all, matches, filtering, active, onClick }) {
   const Icon = ZONE_ICONS[floor] || LayoutGrid;
@@ -168,7 +284,9 @@ function ZoneButton({ floor, all, matches, filtering, active, onClick }) {
 }
 
 export default function TableGrid({ rows, userId, onSelect }) {
-  const [query, setQuery] = useState('');
+  const mobile = useIsMobile();
+  const query = useServerStore((st) => st.tableQuery); // shared with the phone header search
+  const setQuery = useServerStore((st) => st.setTableQuery);
   const [status, setStatus] = useState('all');
   const [selected, setSelected] = useState(null);
 
@@ -192,6 +310,15 @@ export default function TableGrid({ rows, userId, onSelect }) {
   const areaRef = useRef(null);
   const { w: areaW, h: areaH } = useSize(areaRef);
   const fit = useMemo(() => fitGrid(areaW, areaH, shown.length), [areaW, areaH, shown.length]);
+
+  if (mobile) {
+    return (
+      <MobileTables
+        rows={rows} matching={matching} floors={floors} activeFloor={activeFloor} onZone={setSelected} shown={shown}
+        status={status} setStatus={setStatus} filtering={filtering} userId={userId} onSelect={onSelect}
+      />
+    );
+  }
 
   return (
     <>

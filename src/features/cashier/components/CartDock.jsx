@@ -19,7 +19,7 @@ export function CartBar({ onOpen }) {
         <span className="relative">
           <ShoppingBag size={22} className="text-accent" />
           {qty > 0 && (
-            <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold">{qty}</span>
+            <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-xs font-bold">{qty}</span>
           )}
         </span>
         <span className="text-sm font-semibold">{qty > 0 ? 'View cart' : 'Cart is empty'}</span>

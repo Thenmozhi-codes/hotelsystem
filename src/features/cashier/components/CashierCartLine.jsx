@@ -60,7 +60,7 @@ function CashierCartLine({ item }) {
 
   return (
     <div style={{ height: CART_ROW_H }} className="flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2">
-      <h4 className="min-w-0 flex-1 text-[15px] font-semibold leading-tight text-slate-900 line-clamp-2" title={hasNote ? `${item.item_name} — ${item.special_instructions}` : item.item_name}>
+      <h4 className="min-w-0 flex-1 text-base font-semibold leading-tight text-slate-900 line-clamp-2" title={hasNote ? `${item.item_name} — ${item.special_instructions}` : item.item_name}>
         {item.item_name}
         {hasNote && <span className="mt-0.5 block truncate text-xs font-medium italic text-primary">* {item.special_instructions}</span>}
       </h4>
@@ -71,7 +71,7 @@ function CashierCartLine({ item }) {
         <button type="button" aria-label="Increase quantity" onClick={() => changeQuantity(id, 1)} className={`${stepBtn} hover:bg-success/10 hover:text-success`}><Plus size={16} /></button>
       </div>
 
-      <span className="w-[3.75rem] shrink-0 text-right text-[15px] font-bold tabular-nums text-slate-900">{formatINR(item.price * item.quantity)}</span>
+      <span className="w-[3.75rem] shrink-0 text-right text-base font-bold tabular-nums text-slate-900">{formatINR(item.price * item.quantity)}</span>
 
       <button
         type="button"

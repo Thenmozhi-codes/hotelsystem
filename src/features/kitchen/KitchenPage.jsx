@@ -2,7 +2,6 @@ import { tokenOf } from '../../shared/lib/takeawayToken';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ChefHat, Package, Volume2, VolumeX } from 'lucide-react';
-import { useFluidRoot } from '../../shared/hooks/useFluidRoot';
 import { useNow } from '../../shared/hooks/useNow';
 import KotColumn from './components/KotColumn';
 import StockModal from './components/StockModal';
@@ -19,7 +18,6 @@ const STAGES = [
 ];
 
 export default function KitchenPage() {
-  useFluidRoot();
   const { data: kots = [], isPending, isError, refetch } = useActiveKots();
   const openStockModal = useKitchenStore((s) => s.openStockModal);
   const soundOn = useKitchenStore((s) => s.soundOn);
@@ -152,7 +150,7 @@ export default function KitchenPage() {
               <span className="text-xl" aria-hidden="true">{dishEmoji(name)}</span>
               <span className="min-w-0">
                 <span className="block whitespace-nowrap text-xs font-semibold leading-tight text-slate-900">{name}</span>
-                <span className={`block whitespace-nowrap text-[11px] font-medium ${pending > 0 ? 'text-slate-500' : 'text-amber-700'}`}>{pending > 0 ? `Tap to start ${pending}` : 'All cooking'}</span>
+                <span className={`block whitespace-nowrap text-xs font-medium ${pending > 0 ? 'text-slate-500' : 'text-amber-700'}`}>{pending > 0 ? `Tap to start ${pending}` : 'All cooking'}</span>
               </span>
               <span className="flex h-8 min-w-8 items-center justify-center rounded-md bg-slate-900 px-2 text-sm font-bold tabular-nums text-white">{total}</span>
             </button>

@@ -245,7 +245,7 @@ export default function KitchenDisplay() {
                           </p>
                         )}
                         {/* Status label */}
-                        <span className={`inline-block text-[9px] font-bold uppercase mt-1 ml-7 px-1.5 py-0.5 rounded ${statusConfig.text} ${statusConfig.bg}`}>
+                        <span className={`inline-block text-xs font-bold uppercase mt-1 ml-7 px-1.5 py-0.5 rounded ${statusConfig.text} ${statusConfig.bg}`}>
                           {item.status}
                         </span>
                       </div>
@@ -446,7 +446,7 @@ export default function KitchenDisplay() {
                       </div>
                       <div className="p-3 flex-1 flex flex-col">
                         <div className="flex-1">
-                          <p className="text-[10px] text-slate-400 font-mono mb-0.5">{item.item_code}</p>
+                          <p className="text-xs text-slate-400 font-mono mb-0.5">{item.item_code}</p>
                           <h4 className="font-bold text-sm text-slate-800 line-clamp-2 leading-tight">{item.item_name}</h4>
                           <p className="text-xs font-semibold text-primary mt-1">₹{parseFloat(item.dine_in_price || 0).toFixed(2)}</p>
                         </div>

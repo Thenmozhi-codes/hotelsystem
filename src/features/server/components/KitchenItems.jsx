@@ -47,9 +47,9 @@ export default function KitchenItems({ items }) {
               </div>
               <div className="mt-1 ml-7 flex flex-col items-start gap-1">
                 {item.special_instructions && (
-                  <span className="text-[11px] text-danger/80 italic">* {item.special_instructions}</span>
+                  <span className="text-xs text-danger/80 italic">* {item.special_instructions}</span>
                 )}
-                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${STATUS_BADGE[item.status] || 'bg-blue-100 text-blue-700'}`}>
+                <span className={`text-xs font-bold px-2 py-0.5 rounded-full uppercase ${STATUS_BADGE[item.status] || 'bg-blue-100 text-blue-700'}`}>
                   {item.status}
                 </span>
               </div>

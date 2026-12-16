@@ -30,7 +30,7 @@ export default function CurrencyNote({ value, disabled, onClick }) {
       <span aria-hidden="true" className="absolute bottom-1.5 left-2.5 text-xs font-bold leading-none">{value}</span>
       <span className="absolute inset-y-0 left-[36%] right-3 flex flex-col items-center justify-center font-serif leading-none">
         <span className="text-3xl font-black tabular-nums">₹{value}</span>
-        <span className="mt-1 text-[10px] font-semibold italic">{n.words}</span>
+        <span className="mt-1 text-xs font-semibold italic">{n.words}</span>
       </span>
     </button>
   );

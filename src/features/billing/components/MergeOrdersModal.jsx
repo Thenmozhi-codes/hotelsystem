@@ -74,12 +74,12 @@ export default function MergeOrdersModal({ order, userId, onClose, onMerged }) {
         )}
 
         <div className="mt-4 flex gap-3">
-          <button type="button" onClick={onClose} className="h-12 flex-1 cursor-pointer rounded-lg border border-slate-200 bg-white text-[15px] font-semibold text-slate-700 transition-colors hover:bg-slate-50">Cancel</button>
+          <button type="button" onClick={onClose} className="h-12 flex-1 cursor-pointer rounded-lg border border-slate-200 bg-white text-base font-semibold text-slate-700 transition-colors hover:bg-slate-50">Cancel</button>
           <button
             type="button"
             disabled={!picked || merge.isPending}
             onClick={submit}
-            className="h-12 flex-1 cursor-pointer rounded-lg bg-accent text-[15px] font-semibold text-slate-900 transition-[filter,transform] hover:brightness-95 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:active:scale-100"
+            className="h-12 flex-1 cursor-pointer rounded-lg bg-accent text-base font-semibold text-slate-900 transition-[filter,transform] hover:brightness-95 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:active:scale-100"
           >
             {merge.isPending ? 'Merging…' : picked ? `Merge ${picked.table_no} here` : 'Merge'}
           </button>

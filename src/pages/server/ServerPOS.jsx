@@ -492,12 +492,12 @@ export default function ServerPOS() {
                       >
                         {/* Lock Badge */}
                         {isLockedByOther && (
-                          <div className="absolute top-2 left-2 flex items-center gap-1 bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-md z-10">
+                          <div className="absolute top-2 left-2 flex items-center gap-1 bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full shadow-md z-10">
                             <Lock size={10} /> {table.locked_by_name?.split(' ')[0]}
                           </div>
                         )}
                         {isLockedBySelf && (
-                          <div className="absolute top-2 left-2 flex items-center gap-1 bg-emerald-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-md z-10">
+                          <div className="absolute top-2 left-2 flex items-center gap-1 bg-emerald-500 text-white text-xs font-bold px-2 py-0.5 rounded-full shadow-md z-10">
                             <Unlock size={10} /> You
                           </div>
                         )}
@@ -569,11 +569,11 @@ export default function ServerPOS() {
                       <h3 className="font-bold text-sm text-center line-clamp-1">
                         #{order.order_number}
                       </h3>
-                      <p className="text-[10px] text-slate-500 uppercase font-bold tracking-wider">
+                      <p className="text-xs text-slate-500 uppercase font-bold tracking-wider">
                         {order.status}
                       </p>
                       
-                      <div className="absolute top-2 right-2 bg-slate-100 text-slate-600 text-[9px] font-bold px-1.5 py-0.5 rounded-md">
+                      <div className="absolute top-2 right-2 bg-slate-100 text-slate-600 text-xs font-bold px-1.5 py-0.5 rounded-md">
                         {order.items?.length || 0} items
                       </div>
                     </button>
@@ -663,7 +663,7 @@ export default function ServerPOS() {
                       )}
                       {!item.is_available && (
                         <div className="absolute inset-0 bg-white/60 flex items-center justify-center backdrop-blur-[1px]">
-                          <span className="bg-danger text-white px-2 py-0.5 rounded-full text-[10px] font-bold">Out of Stock</span>
+                          <span className="bg-danger text-white px-2 py-0.5 rounded-full text-xs font-bold">Out of Stock</span>
                         </div>
                       )}
                       <div className="absolute top-2 right-2">
@@ -672,14 +672,14 @@ export default function ServerPOS() {
                       </div>
                     </div>
                     <div className="p-2 md:p-3">
-                      <p className="text-[10px] text-slate-400 font-mono">{item.item_code}</p>
+                      <p className="text-xs text-slate-400 font-mono">{item.item_code}</p>
                       <h4 className="font-bold text-sm text-slate-800 line-clamp-1">{item.item_name}</h4>
                       <p className="text-primary font-bold mt-1 text-sm">
                         ₹{parseFloat(mode === 'takeaway' ? (item.takeaway_price || item.dine_in_price) : item.dine_in_price).toFixed(2)}
                       </p>
                     </div>
                     {cart.find(i => i.menu_item_id === item.id) && (
-                      <div className="absolute bottom-2 right-2 bg-primary text-white px-2 py-1 rounded-full text-[10px] font-bold shadow-sm">
+                      <div className="absolute bottom-2 right-2 bg-primary text-white px-2 py-1 rounded-full text-xs font-bold shadow-sm">
                         {cart.find(i => i.menu_item_id === item.id)?.quantity} added
                       </div>
                     )}
@@ -807,9 +807,9 @@ export default function ServerPOS() {
                         </div>
                         <div className="mt-1 ml-7 flex flex-col items-start gap-1">
                           {item.special_instructions && (
-                            <span className="text-[11px] text-danger/80 italic">* {item.special_instructions}</span>
+                            <span className="text-xs text-danger/80 italic">* {item.special_instructions}</span>
                           )}
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${item.status === 'preparing' ? 'bg-amber-100 text-amber-700' :
+                          <span className={`text-xs font-bold px-2 py-0.5 rounded-full uppercase ${item.status === 'preparing' ? 'bg-amber-100 text-amber-700' :
                             item.status === 'ready' ? 'bg-green-100 text-green-700 animate-pulse' :
                               item.status === 'ordered' ? 'bg-slate-100 text-slate-500' :
                                 'bg-blue-100 text-blue-700'
@@ -872,7 +872,7 @@ export default function ServerPOS() {
                                     : current ? `${current}, ${chip}` : chip;
                                   updateInstructions(item.menu_item_id, updated);
                                 }}
-                                className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border transition-all ${
+                                className={`text-xs font-semibold px-2 py-0.5 rounded-full border transition-all ${
                                   item.special_instructions.includes(chip)
                                     ? 'bg-primary/10 border-primary/40 text-primary'
                                     : 'bg-white border-slate-200 text-slate-500 hover:border-primary/40 hover:text-primary'

@@ -6,7 +6,7 @@ export const inputClass =
 export default function Field({ label, hint, required = false, className = '', children }) {
   return (
     <div className={className}>
-      <label className="mb-1.5 block text-[15px] font-medium text-slate-700">
+      <label className="mb-1.5 block text-base font-medium text-slate-700">
         {label}
         {required && <span className="ml-0.5 text-danger">*</span>}
         {hint && <span className="ml-2 font-normal text-slate-400">{hint}</span>}

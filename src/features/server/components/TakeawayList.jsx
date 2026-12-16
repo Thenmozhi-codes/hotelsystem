@@ -28,8 +28,8 @@ export default function TakeawayList({ orders, onNew, onOpen, onPay }) {
                 <ShoppingBag size={20} />
               </div>
               <h3 className="line-clamp-1 text-center text-2xl font-black tabular-nums">{tokenOf(order) ?? `#${order.order_number}`}</h3>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{order.status}</p>
-              <div className="absolute right-2 top-2 rounded-md bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-600">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">{order.status}</p>
+              <div className="absolute right-2 top-2 rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-bold text-slate-600">
                 {order.items?.length || 0} items
               </div>
             </button>

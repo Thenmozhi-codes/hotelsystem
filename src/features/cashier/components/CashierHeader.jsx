@@ -45,7 +45,7 @@ export default function CashierHeader({ pageTitle = '', showClock = Boolean(page
           onClick={() => navigate('/cashier/take-order')}
         >
           <Bell size={19} />
-          {readyCount > 0 && <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-st-ready px-1 text-[11px] font-bold text-white">{readyCount}</span>}
+          {readyCount > 0 && <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-st-ready px-1 text-xs font-bold text-white">{readyCount}</span>}
         </button>
         <span className="mx-1 hidden h-8 w-px bg-slate-200 sm:block" />
         <div className="flex items-center gap-2.5 pl-1">

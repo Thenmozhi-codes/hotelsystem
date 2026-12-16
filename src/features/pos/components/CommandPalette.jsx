@@ -108,7 +108,7 @@ export default function CommandPalette({ menu, mode, onClose }) {
                   aria-activedescendant={results[active] ? `palette-${results[active].id}` : undefined}
                   className="h-14 flex-1 bg-transparent text-base text-slate-900 outline-none placeholder:text-slate-400"
                 />
-                <kbd className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-semibold text-slate-400">Esc</kbd>
+                <kbd className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-xs font-semibold text-slate-400">Esc</kbd>
               </div>
 
               <ul id="palette-results" role="listbox" className="max-h-80 overflow-y-auto p-2">

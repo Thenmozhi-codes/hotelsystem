@@ -287,7 +287,7 @@ export default function CashierBilling() {
                   <h3 className="font-bold text-slate-800 text-lg flex items-center gap-2 flex-wrap">
                     {order.table_no ? `Table ${order.table_no}` : 'Takeaway'}
                     {locked && (
-                      <span className="flex items-center gap-1 text-[10px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full">
+                      <span className="flex items-center gap-1 text-xs font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full">
                         <Lock size={10} /> {lockHolder?.fullName?.split(' ')[0] || 'Waiter'}
                       </span>
                     )}
@@ -387,7 +387,7 @@ export default function CashierBilling() {
                           </p>
                           {/* Status badge */}
                           <span
-                            className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full leading-none ${item.status === 'preparing' ? 'bg-amber-100 text-amber-700' : ''} ${item.status === 'ready' ? 'bg-green-100 text-green-700' : ''} ${item.status === 'ordered' ? 'bg-slate-100 text-slate-500' : ''} ${item.status === 'served' ? 'bg-blue-100 text-blue-700' : ''} ${item.status === 'cancelled' ? 'bg-red-100 text-red-600' : ''}`}
+                            className={`text-xs font-bold uppercase px-2 py-0.5 rounded-full leading-none ${item.status === 'preparing' ? 'bg-amber-100 text-amber-700' : ''} ${item.status === 'ready' ? 'bg-green-100 text-green-700' : ''} ${item.status === 'ordered' ? 'bg-slate-100 text-slate-500' : ''} ${item.status === 'served' ? 'bg-blue-100 text-blue-700' : ''} ${item.status === 'cancelled' ? 'bg-red-100 text-red-600' : ''}`}
                           >
                             {item.status}
                           </span>

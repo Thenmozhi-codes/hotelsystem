@@ -122,7 +122,7 @@ function KotCard({ kot, now, onItemStatus, onKotStatus }) {
               <Icon size={17} className="shrink-0 text-slate-400" aria-hidden="true" />
               <span className={`truncate font-bold ${dineIn ? 'text-xl' : 'text-lg'}`}>{dineIn ? kot.table_no : `Takeaway ${tokenOf(kot) ?? ''}`}</span>
             </h3>
-            <p className="mt-1 truncate text-[11px] text-slate-500">{kot.kot_number} · {kot.waiter_name}{kot.group_table_nos ? ` · ${kot.group_table_nos}` : ''}</p>
+            <p className="mt-1 truncate text-xs text-slate-500">{kot.kot_number} · {kot.waiter_name}{kot.group_table_nos ? ` · ${kot.group_table_nos}` : ''}</p>
           </div>
           <span className={`flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-sm font-bold tabular-nums ${AGE_TIMER[tone]}`}>
             <Clock size={14} aria-hidden="true" />{formatAge(ms)}

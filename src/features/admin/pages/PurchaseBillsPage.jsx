@@ -51,7 +51,7 @@ function BillForm({ onClose }) {
         </div>
 
         <div>
-          <p className="mb-2 text-[15px] font-medium text-slate-700">Items</p>
+          <p className="mb-2 text-base font-medium text-slate-700">Items</p>
           <div className="space-y-2">
             {lines.map((l, i) => (
               <div key={i} className="grid grid-cols-[1fr_auto] items-center gap-2 rounded-2xl border border-slate-200 p-3 md:grid-cols-[minmax(0,1fr)_6rem_6rem_6.5rem_auto] md:border-0 md:p-0">

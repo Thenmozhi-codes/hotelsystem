@@ -1,7 +1,7 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, History, LayoutGrid, LogOut, Maximize, Plus, ReceiptText, RefreshCw, Search, ShoppingBag } from 'lucide-react';
+import { ArrowLeft, History, LayoutGrid, LogOut, Maximize, MoreHorizontal, Plus, ReceiptText, RefreshCw, Search, ShoppingBag } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useCartStore } from '../../cart/store';
@@ -10,6 +10,8 @@ import { qk } from '../../../shared/lib/queryKeys';
 import { useServerStore } from '../store';
 import { quickAddMode } from '../../cashier/components/CashierMenuPanel';
 import { confirmAction } from '../../../shared/ui/touch/confirm';
+import { useIsMobile } from '../../../shared/hooks/useMedia';
+import FullPage from '../../../shared/ui/FullPage';
 
 /** True when it is fine to leave the order screen (empty cart, or the waiter agrees to drop it). */
 const canLeaveOrder = async () => {
@@ -44,6 +46,89 @@ function Tile({ label, Icon, primary, hint, badge, active, disabled, onClick }) 
   );
 }
 
+
+/** One slot of the phone bottom bar. */
+function NavSlot({ label, Icon, active, badge, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-current={active ? 'page' : undefined}
+      className={`relative flex min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 transition active:scale-95 ${active ? 'text-primary' : 'text-slate-500'}`}
+    >
+      <span className="relative">
+        <Icon size={24} strokeWidth={active ? 2.4 : 2} />
+        {badge > 0 && (
+          <span className="absolute -right-2.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-white bg-danger px-1 text-[10px] font-extrabold text-white">
+            {badge > 99 ? '99+' : badge}
+          </span>
+        )}
+      </span>
+      <span className="text-[11px] font-bold leading-none">{label}</span>
+      <span aria-hidden="true" className={`mt-0.5 h-[3px] w-7 rounded-full transition-colors ${active ? 'bg-accent' : 'bg-transparent'}`} />
+    </button>
+  );
+}
+
+/** A row on the "More" page. */
+function MoreRow({ label, Icon, danger, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex h-14 w-full cursor-pointer items-center gap-3 rounded-2xl border bg-white px-4 text-left text-base font-semibold transition active:scale-[0.99] ${danger ? 'border-danger/30 text-danger' : 'border-slate-200 text-slate-800'}`}
+    >
+      <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${danger ? 'bg-danger/10' : 'bg-slate-100 text-slate-600'}`}><Icon size={19} /></span>
+      {label}
+    </button>
+  );
+}
+
+/**
+ * Phone bottom bar: Tables, Takeaway, a raised New button in the middle, Open Orders and More.
+ * More is a full page (no pop-up) with History (cashier), Refresh, Full screen and Log out.
+ */
+function MobileDock({ actions, onTables, mode, view, onHistory, activeCount, isCashier, logout }) {
+  const [moreOpen, setMoreOpen] = useState(false);
+  const closeThen = (fn) => () => { setMoreOpen(false); fn(); };
+
+  return (
+    <>
+      <nav aria-label="Shortcuts" className="relative z-10 shrink-0 rounded-t-3xl border-t border-slate-200 bg-white px-2 pb-[max(0.375rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-8px_24px_-10px_rgba(11,27,51,0.22)]">
+        <div className="mx-auto flex max-w-md items-end">
+          <NavSlot label="Tables" Icon={LayoutGrid} active={onTables && mode === 'dinein'} onClick={actions.tables} />
+          <NavSlot label="Takeaway" Icon={ShoppingBag} active={onTables && mode === 'takeaway'} onClick={actions.takeaway} />
+          <div className="flex w-[4.75rem] shrink-0 flex-col items-center">
+            <button
+              type="button"
+              onClick={actions.newTakeaway}
+              aria-label="New takeaway order"
+              className="-mt-7 flex h-14 w-14 cursor-pointer items-center justify-center rounded-full bg-gradient-to-b from-accent to-primary text-white shadow-[0_8px_18px_-4px_rgba(180,95,6,0.65)] ring-4 ring-white transition active:scale-90"
+            >
+              <Plus size={30} strokeWidth={2.6} />
+            </button>
+            <span className="mt-1 text-[11px] font-bold leading-none text-primary">New</span>
+            <span className="mt-0.5 h-[3px]" />
+          </div>
+          <NavSlot label="Orders" Icon={ReceiptText} badge={activeCount} active={view === 'orders' && !onHistory} onClick={actions.orders} />
+          <NavSlot label="More" Icon={MoreHorizontal} active={onHistory || moreOpen} onClick={() => setMoreOpen(true)} />
+        </div>
+      </nav>
+
+      {moreOpen && (
+        <FullPage title="More" size="sm" card={false} onClose={() => setMoreOpen(false)}>
+          <div className="space-y-2.5">
+            {isCashier && <MoreRow label="History" Icon={History} onClick={closeThen(actions.history)} />}
+            <MoreRow label="Refresh data" Icon={RefreshCw} onClick={closeThen(actions.refresh)} />
+            <MoreRow label="Full screen" Icon={Maximize} onClick={closeThen(actions.fullscreen)} />
+            <MoreRow label="Log out" Icon={LogOut} danger onClick={logout} />
+          </div>
+        </FullPage>
+      )}
+    </>
+  );
+}
+
 /** Bottom shortcut bar for the server POS: one tap (or an F-key) to anywhere the waiter needs. */
 export default function ServerDock() {
   const { logout } = useAuth();
@@ -53,6 +138,7 @@ export default function ServerDock() {
   const activeCount = (useActiveOrders().data ?? []).length;
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const mobile = useIsMobile();
   const isCashier = pathname.startsWith('/cashier');
   const onHistory = pathname === '/cashier/history';
 
@@ -103,6 +189,13 @@ export default function ServerDock() {
   }, [actions, isCashier]);
 
   const onTables = view === 'tables' && !onHistory;
+
+  // Phones: the order screen has its own top bar and cart bar, so the dock steps aside there.
+  if (mobile) {
+    if (view === 'order' && !onHistory) return null;
+    return <MobileDock actions={actions} onTables={onTables} mode={mode} view={view} onHistory={onHistory} activeCount={activeCount} isCashier={isCashier} logout={logout} />;
+  }
+
   return (
     <nav className="shrink-0 overflow-x-auto border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-4px_14px_rgba(60,40,20,0.06)]" aria-label="Shortcuts">
       <div className="mx-auto flex w-max items-center gap-3">

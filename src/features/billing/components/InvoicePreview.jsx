@@ -13,12 +13,12 @@ const money = (v) => (Number(v) || 0).toFixed(2);
 export function ReceiptPaper({ shop, meta, items, totals, gst, paymentMode, footer }) {
   const rule = 'my-3 border-t border-dashed border-slate-400';
   return (
-    <div id="receipt-print" className="mx-auto w-[320px] bg-white px-5 py-6 font-mono text-[12px] leading-5 text-slate-800 shadow-xl ring-1 ring-slate-200">
+    <div id="receipt-print" className="mx-auto w-[320px] bg-white px-5 py-6 font-mono text-xs leading-5 text-slate-800 shadow-xl ring-1 ring-slate-200">
       <div className="text-center">
         <p className="text-base font-extrabold uppercase tracking-wide">{shop.name}</p>
-        {shop.address && <p className="whitespace-pre-line text-[11px] text-slate-600">{shop.address}</p>}
-        {shop.phone && <p className="text-[11px] text-slate-600">Ph: {shop.phone}</p>}
-        {gst && shop.gstin && <p className="text-[11px] text-slate-600">GSTIN: {shop.gstin}</p>}
+        {shop.address && <p className="whitespace-pre-line text-xs text-slate-600">{shop.address}</p>}
+        {shop.phone && <p className="text-xs text-slate-600">Ph: {shop.phone}</p>}
+        {gst && shop.gstin && <p className="text-xs text-slate-600">GSTIN: {shop.gstin}</p>}
         <p className="mt-2 text-sm font-bold">{gst ? 'TAX INVOICE' : 'INVOICE'}</p>
       </div>
 
@@ -58,10 +58,10 @@ export function ReceiptPaper({ shop, meta, items, totals, gst, paymentMode, foot
       <div className="mt-2 flex items-center justify-between border-y border-slate-800 py-1.5 text-base font-extrabold">
         <span>TOTAL</span><span>{shop.currency} {money(totals.grandTotal)}</span>
       </div>
-      <p className="mt-2 text-center text-[11px] uppercase text-slate-600">Paid by {paymentMode}</p>
+      <p className="mt-2 text-center text-xs uppercase text-slate-600">Paid by {paymentMode}</p>
 
       <div className={rule} />
-      <p className="whitespace-pre-line text-center text-[11px] text-slate-600">{footer || 'Thank you! Visit again.'}</p>
+      <p className="whitespace-pre-line text-center text-xs text-slate-600">{footer || 'Thank you! Visit again.'}</p>
     </div>
   );
 }

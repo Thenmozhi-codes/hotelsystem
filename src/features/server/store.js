@@ -10,6 +10,7 @@ const initial = {
   billingOrderId: null, // order being paid while view === 'billing'
   activeCategory: 'all',
   searchQuery: '',
+  tableQuery: '', // table search on the Tables screen (typed in the header on phones)
   isCartOpen: false,
   paletteOpen: false, // Ctrl+K quick add
   ordersOpen: false, // Open orders panel
@@ -26,6 +27,7 @@ export const useServerStore = create((set) => ({
   setTableView: (tableView) => set({ tableView }),
   setActiveCategory: (activeCategory) => set({ activeCategory }),
   setSearchQuery: (searchQuery) => set({ searchQuery }),
+  setTableQuery: (tableQuery) => set({ tableQuery }),
   setCartOpen: (isCartOpen) => set({ isCartOpen }),
   setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
   setOrdersOpen: (ordersOpen) => set({ ordersOpen }),

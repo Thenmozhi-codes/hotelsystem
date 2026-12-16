@@ -33,7 +33,7 @@
   --radius-control: 0.5rem;
 
   /* Kiosk text floor: nothing smaller than 13px reads well at arm's length */
-  --text-xs: 0.8125rem;
+  --text-xs: max(0.8125rem, 12px);
   --text-xs--line-height: 1.2rem;
 
   /* Cool navy-tinted neutrals (replace Tailwind's slate) */
@@ -124,14 +124,15 @@
 }
 
 /*
- * Big-screen scale for the Kitchen and Admin screens (switched on by useFluidRoot).
- * Every Tailwind size is in rem, so growing the root font size grows text, buttons, rows and gaps together:
- *   up to 1536px wide  -> 16px  (phones, tablets, laptops: unchanged)
- *   1920px wide        -> 20px  (21.5" full-HD touch monitor: 125%)
- *   2560px and above   -> 24px  (cap)
- * The Cashier and Server screens do not switch it on, so they stay exactly as tuned.
+ * ONE font scale for the whole app. All text, spacing and controls are rem based, so they follow this.
+ * RULE: never write px font sizes (text-[11px]); use text-xs / text-sm / text-base ...
  */
-html.fluid-root { font-size: clamp(16px, 1.0417vw, 24px); }
+html { font-size: 14px; }                                  /* phones, tablets, small POS */
+@media (min-width: 1024px) { html { font-size: 15px; } }   /* lg: POS / laptop */
+@media (min-width: 1920px) { html { font-size: 17px; } }   /* large monitor */
+/* under 16px, iOS zooms the page when a field is focused */
+@media (pointer: coarse) { input, select, textarea { font-size: max(16px, 1rem) !important; } }
+@media print { html { font-size: 16px; } }                 /* receipts keep their size */
 
 @layer base {
   body {

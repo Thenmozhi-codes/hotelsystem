@@ -111,7 +111,7 @@ export default function TableDrawer({ row, userId, onClose, onAddItems, onPay })
           const collapsed = status === 'served' && !showServed;
           return (
             <section key={status} className="mb-3">
-              <button type="button" disabled={status !== 'served'} onClick={() => setShowServed((v) => !v)} className={`flex items-center gap-1 rounded-full px-3 py-1 text-[13px] font-bold ${chip}`}>
+              <button type="button" disabled={status !== 'served'} onClick={() => setShowServed((v) => !v)} className={`flex items-center gap-1 rounded-full px-3 py-1 text-sm font-bold ${chip}`}>
                 {label} ({list.length}){status === 'served' && <ChevronDown size={14} className={collapsed ? '' : 'rotate-180'} />}
               </button>
               {!collapsed && list.map((i) => (
@@ -119,7 +119,7 @@ export default function TableDrawer({ row, userId, onClose, onAddItems, onPay })
                   <span className="w-8 font-bold tabular-nums">{i.quantity}×</span>
                   <div className="min-w-0 flex-1">
                     <p className={`text-base font-semibold ${status === 'cancelled' ? 'text-slate-400 line-through' : 'text-slate-800'}`}>{i.item_name}</p>
-                    {i.special_instructions && <p className="text-[13px] italic text-slate-500">{i.special_instructions}</p>}
+                    {i.special_instructions && <p className="text-sm italic text-slate-500">{i.special_instructions}</p>}
                   </div>
                   {status === 'ready'
                     ? <button type="button" disabled={!canServe([i])} onClick={() => serve([i])} className="h-12 cursor-pointer rounded-lg bg-purple-100 px-4 font-bold text-purple-700 disabled:cursor-not-allowed disabled:opacity-50">Serve</button>

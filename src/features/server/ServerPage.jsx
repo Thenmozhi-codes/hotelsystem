@@ -3,16 +3,18 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Combine, PackagePlus, Split } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Combine, Package, PackagePlus, ShoppingBag, Split } from 'lucide-react';
 import AddonGrid from './components/AddonGrid';
 import MergeOrdersModal from '../billing/components/MergeOrdersModal';
 import SplitBillModal from '../billing/components/SplitBillModal';
 import { useAuth } from '../../contexts/AuthContext';
 import { qk } from '../../shared/lib/queryKeys';
+import { tokenOf } from '../../shared/lib/takeawayToken';
+import { useIsMobile } from '../../shared/hooks/useMedia';
 import { useStockoutToast } from '../../shared/realtime/useStockoutToast';
 import { confirmAction } from '../../shared/ui/touch/confirm';
 import BillingScreen from '../billing/BillingScreen';
-import { useCartStore } from '../cart/store';
+import { selectCartCount, selectCartTotal, useCartStore } from '../cart/store';
 import { useActiveCategories, useActiveMenu } from '../menu/hooks';
 import { useActiveOrders, useOrder, usePlaceOrder } from '../orders/hooks';
 import { useTableLock, useTables } from '../tables/hooks';
@@ -61,6 +63,13 @@ export default function ServerPage({ canPay = false }) {
 
   const [dialog, setDialog] = useState(null); // 'addon' | 'merge' | 'split'
   useEffect(() => { setDialog(null); }, [view, activeOrderId]); // leaving the order closes the add-ons
+
+  // Phones show one panel at a time on the order screen: the menu, or the order (cart).
+  const mobile = useIsMobile();
+  const [tab, setTab] = useState('menu'); // 'menu' | 'cart'
+  useEffect(() => { setTab('menu'); }, [view, activeOrderId, selectedTableId]);
+  const cartCount = useCartStore(selectCartCount);
+  const cartTotal = useCartStore(selectCartTotal);
 
   // Leaving the page must not leave a half-open order behind (the table lock is released by useTableLock).
   useEffect(() => () => reset(), [reset]);
@@ -114,6 +123,13 @@ export default function ServerPage({ canPay = false }) {
     backToTables();
     queryClient.invalidateQueries({ queryKey: qk.tables.all });
   }, [backToTables, queryClient]);
+
+  /** Phone Back arrow: ask first when the cart still has items that were not sent. */
+  const handleLeave = async () => {
+    if (useCartStore.getState().items.length > 0
+      && !(await confirmAction({ title: 'Discard the items in the cart?', message: 'They have not been sent to the kitchen.', confirmLabel: 'Discard' }))) return;
+    handleBack();
+  };
 
   const handlePlaceOrder = () => {
     const items = useCartStore.getState().items;
@@ -176,11 +192,12 @@ export default function ServerPage({ canPay = false }) {
 
   // Bar under the menu: add-ons for everyone, merge / split for the cashier.
   const current = view === 'order' && activeOrderId ? orderQ.data : null;
+  const sentCount = (current?.items ?? []).filter((i) => i.status !== 'cancelled').length;
   const canMerge = !!current?.table_id && current.order_type !== 'takeaway';
   const canSplit = (current?.items ?? []).filter((i) => i.status !== 'cancelled').reduce((n, i) => n + Number(i.quantity), 0) > 1;
-  const action = 'flex h-14 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white text-base font-semibold text-slate-900 shadow-sm transition hover:border-slate-900 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40';
+  const action = 'flex h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-900 shadow-sm transition hover:border-slate-900 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 md:h-14 md:gap-2 md:text-base';
   const menuBar = (
-    <div className="flex shrink-0 gap-2 border-t border-slate-200 bg-white p-2">
+    <div className="flex shrink-0 gap-2 border-t border-slate-200 bg-white p-1.5 md:p-2">
       <button type="button" onClick={() => setDialog((d) => (d === 'addon' ? null : 'addon'))} aria-pressed={dialog === 'addon'} className={action}><PackagePlus size={20} /> Add-on</button>
       {canPay && <>
       <button type="button" disabled={!canMerge} onClick={() => setDialog('merge')} className={action}><Combine size={20} /> Merge table</button>
@@ -205,26 +222,82 @@ export default function ServerPage({ canPay = false }) {
       )}
 
       {view === 'order' && (
-        <div ref={fitRef} className="flex-1 flex overflow-hidden relative">
-          <MenuPanel
-            footer={menuBar}
-            overlay={dialog === 'addon' ? (size) => <AddonGrid {...size} sentItems={current?.items} onClose={() => setDialog(null)} /> : undefined}
-            onCloseOverlay={() => setDialog(null)}
-            menu={menuQ.data}
-            categories={categoriesQ.data}
-            selectedTable={selectedTable}
-            onBack={handleBack}
-          />
-          <CartPanel
-            menu={menuQ.data}
-            existingOrder={orderQ.data}
-            selectedTable={selectedTable}
-            canPlace={orderReady}
-            isPlacing={placeOrder.isPending}
-            onPlace={handlePlaceOrder}
-            canPay={canPay}
-            onPay={handlePaymentFromCart}
-          />
+        <div ref={fitRef} className={`relative flex flex-1 overflow-hidden ${mobile ? 'flex-col' : ''}`}>
+          {mobile && (
+            <div className="shrink-0 bg-slate-900 px-2.5 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] text-white">
+              <div className="flex items-center gap-2.5">
+                <button type="button" onClick={handleLeave} aria-label="Back to tables" className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-white/10 transition active:scale-90 active:bg-white/20">
+                  <ArrowLeft size={21} />
+                </button>
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-1.5 truncate text-[17px] font-bold leading-tight">
+                    {mode === 'takeaway' ? <><Package size={15} className="shrink-0 text-emerald-300" />Takeaway {tokenOf(orderQ.data) ?? 'New'}</> : `Table ${selectedTable?.table_no ?? ''}`}
+                  </p>
+                  <p className="truncate text-xs font-medium text-slate-300">{orderQ.data?.order_number ? `#${orderQ.data.order_number}` : 'New order'}</p>
+                </div>
+                <div role="tablist" aria-label="Menu or order" className="flex shrink-0 rounded-xl bg-white/10 p-1">
+                  {[['menu', 'Menu'], ['cart', 'Order']].map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === id}
+                      onClick={() => setTab(id)}
+                      className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3.5 text-sm font-bold transition ${tab === id ? 'bg-accent text-slate-900 shadow' : 'text-slate-300'}`}
+                    >
+                      {label}
+                      {id === 'cart' && cartCount > 0 && <span className={`flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-extrabold ${tab === id ? 'bg-slate-900 text-white' : 'bg-accent text-slate-900'}`}>{cartCount}</span>}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className={mobile && tab !== 'menu' ? 'hidden' : 'contents'}>
+            <MenuPanel
+              footer={menuBar}
+              overlay={dialog === 'addon' ? (size) => <AddonGrid {...size} sentItems={current?.items} onClose={() => setDialog(null)} /> : undefined}
+              onCloseOverlay={() => setDialog(null)}
+              menu={menuQ.data}
+              categories={categoriesQ.data}
+              selectedTable={selectedTable}
+              onBack={handleBack}
+            />
+          </div>
+          <div className={mobile && tab !== 'cart' ? 'hidden' : 'contents'}>
+            <CartPanel
+              menu={menuQ.data}
+              existingOrder={orderQ.data}
+              selectedTable={selectedTable}
+              canPlace={orderReady}
+              isPlacing={placeOrder.isPending}
+              onPlace={handlePlaceOrder}
+              canPay={canPay}
+              onPay={handlePaymentFromCart}
+            />
+          </div>
+
+          {/* Phones: a bar under the menu that jumps to the order. */}
+          {mobile && tab === 'menu' && (cartCount > 0 || sentCount > 0) && (
+            <div className="shrink-0 bg-white px-2.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_20px_-10px_rgba(11,27,51,0.25)]">
+              <button
+                type="button"
+                onClick={() => setTab('cart')}
+                className="flex h-14 w-full cursor-pointer items-center gap-3 rounded-2xl bg-gradient-to-b from-accent to-primary px-4 text-left text-white shadow-lg shadow-accent/30 transition active:scale-[0.98]"
+              >
+                <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/20">
+                  <ShoppingBag size={19} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-bold leading-tight">{cartCount > 0 ? `${cartCount} new ${cartCount === 1 ? 'item' : 'items'}` : 'View order'}</span>
+                  <span className="block truncate text-xs font-medium text-white/80">{sentCount > 0 ? `${sentCount} already sent to kitchen` : 'Tap to review & send'}</span>
+                </span>
+                {cartCount > 0 && <span className="text-lg font-extrabold tabular-nums">₹{cartTotal.toLocaleString('en-IN')}</span>}
+                <ChevronRight size={20} className="shrink-0" />
+              </button>
+            </div>
+          )}
         </div>
       )}
 
